@@ -3,6 +3,8 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardPaste,
+  Cloud,
+  CloudUpload,
   FileText,
   FileUp,
   Loader2,
@@ -28,6 +30,9 @@ export interface FileDropzoneCardProps {
   onError?: (message: string) => void;
   className?: string;
   compact?: boolean;
+  isLoggedIn?: boolean;
+  cloudStorageFormatted?: string;
+  onRequireLogin?: () => void;
 }
 
 export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
@@ -37,6 +42,9 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
   onError,
   className = '',
   compact = false,
+  isLoggedIn = false,
+  cloudStorageFormatted,
+  onRequireLogin,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -45,6 +53,7 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
   const [statusText, setStatusText] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastUploadedTitle, setLastUploadedTitle] = useState<string | null>(null);
+  const [saveToCloud, setSaveToCloud] = useState<boolean>(true);
 
   const notifySuccess = useCallback(
     (doc: IngestedDocument) => {
@@ -67,6 +76,7 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
           setProgressPercent(percent);
           setStatusText(status);
         });
+        doc.storedInCloud = saveToCloud && isLoggedIn;
         setIngestionState('READY');
         setProgressPercent(100);
         setLastUploadedTitle(`${doc.title} (${doc.wordCount.toLocaleString()} words)`);
@@ -224,6 +234,45 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
         </div>
       </div>
 
+      {/* Cloud Storage cross-device sync option (50MB limit) */}
+      <div
+        className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs shadow-md"
+        data-testid="cloud-sync-option-row"
+      >
+        <label className="flex items-center gap-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={saveToCloud}
+            onChange={(e) => setSaveToCloud(e.target.checked)}
+            className="w-4 h-4 rounded text-red-500 focus:ring-0 cursor-pointer accent-[#FF3B30]"
+            data-testid="cloud-sync-checkbox"
+          />
+          <Cloud className="w-4 h-4 text-sky-400 shrink-0" />
+          <span className="font-semibold text-neutral-200">
+            Save to Firebase Cloud across devices (50 MB limit)
+          </span>
+        </label>
+
+        <div className="flex items-center gap-2 text-[11px] text-neutral-400 pl-6 sm:pl-0">
+          {isLoggedIn ? (
+            <span className="font-mono text-emerald-400">
+              {cloudStorageFormatted ? `Cloud: ${cloudStorageFormatted}` : 'Cloud ready (50 MB)'}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onRequireLogin}
+              className="text-sky-400 underline hover:text-sky-300 font-medium cursor-pointer"
+            >
+              Sign in for cross-device sync
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="mt-1.5 text-[11px] text-neutral-500 px-1">
+        * PDFs automatically discard images and convert text to Markdown (.md) for fast cross-device reading.
+      </p>
+
       {errorMessage && (
         <div
           role="alert"
@@ -261,6 +310,8 @@ export interface QuickPasteButtonProps {
   onError?: (message: string) => void;
   className?: string;
   label?: string;
+  isLoggedIn?: boolean;
+  saveToCloudDefault?: boolean;
 }
 
 export const QuickPasteButton: React.FC<QuickPasteButtonProps> = ({
@@ -270,6 +321,8 @@ export const QuickPasteButton: React.FC<QuickPasteButtonProps> = ({
   onError,
   className = '',
   label = 'Quick Paste Clipboard',
+  isLoggedIn = false,
+  saveToCloudDefault = true,
 }) => {
   const [isReadingClipboard, setIsReadingClipboard] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -313,6 +366,7 @@ export const QuickPasteButton: React.FC<QuickPasteButtonProps> = ({
       }
 
       const doc = createDocumentFromPaste(clipboardText, undefined, 'paste');
+      doc.storedInCloud = saveToCloudDefault && isLoggedIn;
       onDocumentIngested?.(doc);
       onDocumentReady?.(doc);
       setFeedback(`Loaded ${doc.wordCount} words`);
@@ -374,6 +428,9 @@ export interface RawTextModalProps {
   targetWpm?: number;
   headingAsteriskPlacement?: HeadingAsteriskPlacement;
   longSentenceWordThreshold?: number;
+  isLoggedIn?: boolean;
+  cloudStorageFormatted?: string;
+  onRequireLogin?: () => void;
 }
 
 export const RawTextModal: React.FC<RawTextModalProps> = ({
@@ -387,12 +444,16 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
   targetWpm = 350,
   headingAsteriskPlacement = 'prefix',
   longSentenceWordThreshold = 18,
+  isLoggedIn = false,
+  cloudStorageFormatted,
+  onRequireLogin,
 }) => {
   const [title, setTitle] = useState(initialTitle);
   const [rawText, setRawText] = useState(initialText);
   const [sourceFormat, setSourceFormat] = useState<DocumentSourceType>('paste');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [conversionNote, setConversionNote] = useState<string | null>(null);
+  const [saveToCloud, setSaveToCloud] = useState<boolean>(true);
 
   if (!isOpen) return null;
 
@@ -431,6 +492,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
         title.trim() ? title.trim() : undefined,
         sourceFormat
       );
+      doc.storedInCloud = saveToCloud && isLoggedIn;
       onDocumentIngested?.(doc);
       onDocumentReady?.(doc);
       onSubmit?.(doc);
@@ -612,6 +674,42 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
               <span>{errorMsg}</span>
             </div>
           )}
+
+          {/* Cloud Storage cross-device sync option */}
+          <div
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs shadow-md"
+            data-testid="rawtext-cloud-sync-row"
+          >
+            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={saveToCloud}
+                onChange={(e) => setSaveToCloud(e.target.checked)}
+                className="w-4 h-4 rounded text-red-500 focus:ring-0 cursor-pointer accent-[#FF3B30]"
+                data-testid="rawtext-cloud-sync-checkbox"
+              />
+              <Cloud className="w-4 h-4 text-sky-400 shrink-0" />
+              <span className="font-semibold text-neutral-200">
+                Save to Firebase Cloud across devices (50 MB limit)
+              </span>
+            </label>
+
+            <div className="flex items-center gap-2 text-[11px] text-neutral-400 pl-6 sm:pl-0 font-mono">
+              {isLoggedIn ? (
+                <span className="text-emerald-400">
+                  {cloudStorageFormatted ? `Cloud: ${cloudStorageFormatted}` : 'Cloud ready (50 MB)'}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onRequireLogin}
+                  className="text-sky-400 underline hover:text-sky-300 font-sans cursor-pointer"
+                >
+                  Sign in for cross-device sync
+                </button>
+              )}
+            </div>
+          </div>
 
           {/* Footer Buttons */}
           <div className="pt-3 border-t border-neutral-800/60 flex items-center justify-between gap-3">

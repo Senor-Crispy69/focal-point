@@ -99,6 +99,14 @@ import type {
 import { MadeByMalcolmView, MALCOLM_LINKEDIN_URL } from '../components/MadeByMalcolmView';
 import { AuthAccountModal } from '../firebase/AuthAccountModal';
 import { firebaseConfig } from '../firebase/firebaseConfig';
+import {
+  MAX_USER_CLOUD_STORAGE_BYTES,
+  formatBytes,
+} from '../firebase/cloudSyncService';
+import {
+  parseUploadedFile,
+  computeByteSize,
+} from '../ingestion/fileParsers';
 import { useAppStoreInternal } from '../storage/useAppStore';
 
 describe('1. ORP & Ergonomics Engine (Agent 4)', () => {
@@ -1551,6 +1559,125 @@ describe('11. Public Production Launch, Firebase Auth, Made by Malcolm & Clean L
     expect(appHtml).toContain('Malcolm Baldwin');
     expect(appHtml).toContain('Student at Conestoga High School');
     expect(appHtml).toContain('linkedin.com/in/malcolm-baldwin-jr-247296261');
+  });
+
+  it('enforces 50MB Cloud Storage capacity constants and byte formatting', () => {
+    // 50 MB = 52,428,800 bytes
+    expect(MAX_USER_CLOUD_STORAGE_BYTES).toBe(52428800);
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(1536)).toBe('1.5 KB');
+    expect(formatBytes(5242880)).toBe('5.0 MB');
+    expect(formatBytes(52428800)).toBe('50.0 MB');
+  });
+
+  it('parses uploaded PDF files by discarding images and storing clean Markdown .md files', async () => {
+    const rawPdfString =
+      '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n(Quantum mechanics reveals that particles exhibit wave-particle duality and probabilistic behavior across all spatial dimensions.) Tj\n%%EOF';
+    const pdfBlob = new Blob([rawPdfString], { type: 'application/pdf' });
+    const pdfFile = new File([pdfBlob], 'Quantum_Mechanics_Principles.pdf', {
+      type: 'application/pdf',
+    });
+
+    const parsed = await parseUploadedFile(pdfFile);
+    // Verified: Converted to Markdown .md, sourceType is 'md', no images, storageBytes tracked
+    expect(parsed.sourceType).toBe('md');
+    expect(parsed.title).toBe('Quantum Mechanics Principles.md');
+    expect(parsed.rawText).toContain('Quantum mechanics reveals that particles');
+    expect(parsed.rawText).not.toContain('<img');
+    expect(parsed.rawText).not.toContain('![');
+    expect(parsed.storageBytes).toBeGreaterThan(0);
+    expect(parsed.storageBytes).toBe(computeByteSize(parsed.rawText));
+  });
+
+  it('renders Cloud storage options across FileDropzoneCard, RawTextModal, and LibraryDashboard with 50MB quota tracking', () => {
+    // 1. FileDropzoneCard renders 50MB cloud sync option checkbox
+    const dropzoneHtml = renderToStaticMarkup(
+      React.createElement(FileDropzoneCard, {
+        isLoggedIn: true,
+        cloudStorageFormatted: '1.2 MB / 50.0 MB',
+      })
+    );
+    expect(dropzoneHtml).toContain('data-testid="cloud-sync-option-row"');
+    expect(dropzoneHtml).toContain('Save to Firebase Cloud across devices (50 MB limit)');
+    expect(dropzoneHtml).toContain('Cloud: 1.2 MB / 50.0 MB');
+    expect(dropzoneHtml).toContain('PDFs automatically discard images and convert text to Markdown (.md)');
+
+    // 2. RawTextModal renders 50MB cloud sync option checkbox
+    const rawModalHtml = renderToStaticMarkup(
+      React.createElement(RawTextModal, {
+        isOpen: true,
+        onClose: () => {},
+        isLoggedIn: true,
+        cloudStorageFormatted: '2.5 MB / 50.0 MB',
+      })
+    );
+    expect(rawModalHtml).toContain('data-testid="rawtext-cloud-sync-row"');
+    expect(rawModalHtml).toContain('Save to Firebase Cloud across devices (50 MB limit)');
+    expect(rawModalHtml).toContain('2.5 MB / 50.0 MB');
+
+    // 3. LibraryDashboard renders Firebase Cloud Storage 50MB Quota card and Cloud badges
+    const sampleDoc: IngestedDocument = {
+      id: 'doc-cloud-1',
+      title: 'Neural Networks Overview.md',
+      sourceType: 'md',
+      rawText: 'Backpropagation computes the gradient of the loss function.',
+      wordCount: 10,
+      createdAt: Date.now(),
+      chapterMap: [],
+      storageBytes: 1024,
+      storedInCloud: true,
+    };
+    const localDoc: IngestedDocument = {
+      id: 'doc-local-2',
+      title: 'Offline Draft Notes',
+      sourceType: 'txt',
+      rawText: 'Offline reading notes stored in IndexedDB.',
+      wordCount: 7,
+      createdAt: Date.now(),
+      chapterMap: [],
+      storageBytes: 512,
+      storedInCloud: false,
+    };
+
+    const libraryHtml = renderToStaticMarkup(
+      React.createElement(LibraryDashboard, {
+        documents: [sampleDoc, localDoc],
+        activeDocumentId: sampleDoc.id,
+        progressMap: {},
+        bookmarks: [],
+        settings: DEFAULT_RSVP_SETTINGS,
+        isLoggedIn: true,
+        cloudStorageUsage: {
+          usedBytes: 1024,
+          maxBytes: 52428800,
+          percentage: 0.1,
+          docCount: 1,
+          formattedUsed: '1.0 KB',
+          formattedMax: '50.0 MB',
+        },
+        onSelectDocument: () => {},
+        onDeleteDocument: () => {},
+        onRemoveBookmark: () => {},
+        onExportBackup: () => {},
+        onImportBackup: () => {},
+        onSaveDocToCloud: async () => {},
+        onRemoveDocFromCloud: async () => {},
+      })
+    );
+
+    // Verifies 50MB cloud quota progress & headers
+    expect(libraryHtml).toContain('data-testid="firebase-cloud-storage-card"');
+    expect(libraryHtml).toContain('Firebase Cloud Storage');
+    expect(libraryHtml).toContain('50 MB Max');
+    expect(libraryHtml).toContain('1.0 KB used of 50.0 MB');
+    expect(libraryHtml).toContain('50.0 MB available');
+
+    // Verifies cloud vs local status badges and action buttons
+    expect(libraryHtml).toContain('Cloud (1.0 KB)');
+    expect(libraryHtml).toContain('Local (512 B)');
+    expect(libraryHtml).toContain('Unsync');
+    expect(libraryHtml).toContain('To Cloud');
   });
 });
 

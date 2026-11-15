@@ -55,6 +55,8 @@ export interface IngestedDocument {
   createdAt: number;
   lastReadTimestamp?: number;
   chapterMap: ChapterBoundary[];
+  storageBytes?: number;
+  storedInCloud?: boolean;
 }
 
 export interface TokenizedPayload {

@@ -40,12 +40,81 @@ import {
 } from '../storage/localPersistence';
 
 const CHUNK_SIZE_CHARS = 400_000; // ~400KB safe chunk limit
+export const MAX_USER_CLOUD_STORAGE_BYTES = 50 * 1024 * 1024; // 50MB (52,428,800 bytes)
+
+export interface CloudStorageUsage {
+  usedBytes: number;
+  maxBytes: number;
+  percentage: number;
+  docCount: number;
+  formattedUsed: string;
+  formattedMax: string;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export interface CloudSyncStatus {
   isSyncing: boolean;
   lastSyncedAt: number | null;
   error: string | null;
   docsSynced: number;
+}
+
+/**
+ * Calculates a user's current Cloud Firestore storage usage across all stored documents
+ */
+export async function getUserCloudStorageUsage(user: User): Promise<CloudStorageUsage> {
+  if (!user || !user.uid) {
+    return {
+      usedBytes: 0,
+      maxBytes: MAX_USER_CLOUD_STORAGE_BYTES,
+      percentage: 0,
+      docCount: 0,
+      formattedUsed: '0 MB',
+      formattedMax: '50.0 MB',
+    };
+  }
+
+  try {
+    const docsColRef = collection(db, 'users', user.uid, 'documents');
+    const snap = await getDocs(docsColRef);
+    let totalBytes = 0;
+    snap.docs.forEach((d) => {
+      const data = d.data();
+      if (typeof data.storageBytes === 'number' && data.storageBytes >= 0) {
+        totalBytes += data.storageBytes;
+      } else if (typeof data.rawText === 'string') {
+        totalBytes += typeof TextEncoder !== 'undefined'
+          ? new TextEncoder().encode(data.rawText).length
+          : data.rawText.length;
+      }
+    });
+
+    const percentage = Math.min(100, (totalBytes / MAX_USER_CLOUD_STORAGE_BYTES) * 100);
+    return {
+      usedBytes: totalBytes,
+      maxBytes: MAX_USER_CLOUD_STORAGE_BYTES,
+      percentage: Math.round(percentage * 10) / 10,
+      docCount: snap.docs.length,
+      formattedUsed: formatBytes(totalBytes),
+      formattedMax: formatBytes(MAX_USER_CLOUD_STORAGE_BYTES),
+    };
+  } catch (err) {
+    console.warn('[CloudSync] Error computing cloud storage usage:', err);
+    return {
+      usedBytes: 0,
+      maxBytes: MAX_USER_CLOUD_STORAGE_BYTES,
+      percentage: 0,
+      docCount: 0,
+      formattedUsed: '0 MB',
+      formattedMax: '50.0 MB',
+    };
+  }
 }
 
 /**
@@ -84,14 +153,39 @@ export async function syncUserProfileAndSettingsToCloud(
 }
 
 /**
- * Save an IngestedDocument to Cloud Firestore, chunking rawText if larger than 400KB
+ * Save an IngestedDocument to Cloud Firestore with 50MB quota enforcement,
+ * chunking rawText if larger than 400KB
  */
 export async function saveDocumentToCloud(
   user: User,
   document: IngestedDocument
-): Promise<void> {
-  if (!user || !user.uid || !document.id) return;
+): Promise<{ success: boolean; storageUsage?: CloudStorageUsage; error?: string }> {
+  if (!user || !user.uid || !document.id) {
+    return { success: false, error: 'User is not authenticated' };
+  }
+
+  const docBytes =
+    document.storageBytes ??
+    (typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(document.rawText).length
+      : document.rawText.length);
+
+  // Check 50MB per-user storage quota
+  const currentUsage = await getUserCloudStorageUsage(user);
   const docRef = doc(db, 'users', user.uid, 'documents', document.id);
+  const existingSnap = await getDoc(docRef);
+  const existingDocBytes = existingSnap.exists()
+    ? (existingSnap.data().storageBytes ||
+       (typeof TextEncoder !== 'undefined'
+         ? new TextEncoder().encode(existingSnap.data().rawText || '').length
+         : (existingSnap.data().rawText || '').length))
+    : 0;
+
+  const netDeltaBytes = docBytes - existingDocBytes;
+  if (currentUsage.usedBytes + netDeltaBytes > MAX_USER_CLOUD_STORAGE_BYTES) {
+    const errorMsg = `Cannot save to cloud: 50MB storage quota reached. You have used ${currentUsage.formattedUsed} of your 50.0 MB limit. Please delete some cloud documents first.`;
+    throw new Error(errorMsg);
+  }
 
   const isOversized = document.rawText.length > CHUNK_SIZE_CHARS;
 
@@ -108,6 +202,8 @@ export async function saveDocumentToCloud(
       updatedAt: Date.now(),
       isChunked: false,
       chunkCount: 0,
+      storageBytes: docBytes,
+      storedInCloud: true,
     });
   } else {
     // Large document: chunk text across subcollection
@@ -129,6 +225,8 @@ export async function saveDocumentToCloud(
       updatedAt: Date.now(),
       isChunked: true,
       chunkCount: chunks.length,
+      storageBytes: docBytes,
+      storedInCloud: true,
     });
 
     // Write chunks
@@ -151,10 +249,32 @@ export async function saveDocumentToCloud(
     }
     await batch.commit();
   }
+
+  // Update user profile record with cloudStorageBytesUsed
+  const updatedUsageBytes = Math.max(0, currentUsage.usedBytes + netDeltaBytes);
+  const userRef = doc(db, 'users', user.uid);
+  await setDoc(userRef, { cloudStorageBytesUsed: updatedUsageBytes }, { merge: true });
+
+  // Update local IndexedDB with storedInCloud: true and storageBytes
+  await saveDocumentToDb({
+    ...document,
+    storedInCloud: true,
+    storageBytes: docBytes,
+  });
+
+  return {
+    success: true,
+    storageUsage: {
+      ...currentUsage,
+      usedBytes: updatedUsageBytes,
+      formattedUsed: formatBytes(updatedUsageBytes),
+      percentage: Math.round((updatedUsageBytes / MAX_USER_CLOUD_STORAGE_BYTES) * 1000) / 10,
+    },
+  };
 }
 
 /**
- * Delete a document from Cloud Firestore
+ * Delete a document from Cloud Firestore and update user storage usage
  */
 export async function deleteDocumentFromCloud(
   user: User,
@@ -178,6 +298,18 @@ export async function deleteDocumentFromCloud(
   }
 
   await deleteDoc(docRef);
+
+  // Recalculate usage and update user profile
+  const usage = await getUserCloudStorageUsage(user);
+  const userRef = doc(db, 'users', user.uid);
+  await setDoc(userRef, { cloudStorageBytesUsed: usage.usedBytes }, { merge: true });
+
+  // Mark local document as not stored in cloud (preserves local copy)
+  const localDocs = await getAllDocumentsFromDb();
+  const target = localDocs.find((d) => d.id === docId);
+  if (target) {
+    await saveDocumentToDb({ ...target, storedInCloud: false });
+  }
 }
 
 /**
@@ -350,25 +482,37 @@ export async function syncUserData(user: User): Promise<{
       rawText = chunksSnap.docs.map((c) => c.data().text || '').join('');
     }
 
+    const docBytes =
+      data.storageBytes ||
+      (typeof TextEncoder !== 'undefined'
+        ? new TextEncoder().encode(rawText).length
+        : rawText.length);
+
     const docModel: IngestedDocument = {
       id: data.id || cloudDoc.id,
       title: data.title || 'Untitled',
-      sourceType: data.sourceType || 'txt',
+      sourceType: data.sourceType || 'md',
       rawText,
       wordCount: data.wordCount || 0,
       createdAt: data.createdAt || Date.now(),
       lastReadTimestamp: data.lastReadTimestamp ?? undefined,
       chapterMap: data.chapterMap || [],
+      storageBytes: docBytes,
+      storedInCloud: true,
     };
 
     await saveDocumentToDb(docModel);
     localDocMap.delete(docModel.id);
   }
 
-  // Push local documents that were not in the cloud (excluding built-in samples if empty user)
+  // Push local documents marked for cloud that were not yet in the cloud
   for (const [, localDoc] of localDocMap) {
-    if (localDoc.sourceType !== 'sample') {
-      await saveDocumentToCloud(user, localDoc);
+    if (localDoc.sourceType !== 'sample' && localDoc.storedInCloud) {
+      try {
+        await saveDocumentToCloud(user, localDoc);
+      } catch (quotaErr) {
+        console.warn('[CloudSync] Storage quota reached while pushing local doc:', quotaErr);
+      }
     }
   }
 

@@ -31,6 +31,13 @@ export class IngestionError extends Error {
   }
 }
 
+export function computeByteSize(text: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(text).length;
+  }
+  return text.length;
+}
+
 function generateDocumentId(prefix = 'doc'): string {
   const randomPart = Math.random().toString(36).substring(2, 10);
   return `${prefix}-${Date.now()}-${randomPart}`;
@@ -189,6 +196,7 @@ export function createDocumentFromPaste(
     wordCount,
     createdAt: Date.now(),
     chapterMap,
+    storageBytes: computeByteSize(sanitized),
   };
 }
 
@@ -308,10 +316,15 @@ async function parsePdfFile(
     }
   }
 
-  onProgress?.(92, 'Cleaning headers, footers, and line-break artifacts...');
+  onProgress?.(92, 'Cleaning headers, footers, removing images, and formatting Markdown...');
   const cleanedPages = stripPdfHeadersAndPageNumbers(pageTexts);
-  const combinedRaw = cleanedPages.filter((p) => p.trim().length > 0).join('\n\n');
-  const sanitized = sanitizeRawText(combinedRaw, false);
+  // Separate pages cleanly as Markdown and strip any image tags/references
+  const combinedRaw = cleanedPages
+    .filter((p) => p.trim().length > 0)
+    .join('\n\n')
+    .replace(/!\[.*?\]\(.*?\)/g, '')
+    .replace(/<img\b[^>]*\/?>/gi, '');
+  const sanitized = sanitizeRawText(combinedRaw, true);
   const wordCount = countWords(sanitized);
 
   if (!sanitized || wordCount === 0) {
@@ -322,17 +335,24 @@ async function parsePdfFile(
   }
 
   const chapterMap = extractChaptersFromText(sanitized);
-  const title = inferDocumentTitle(file.name, sanitized);
-  onProgress?.(100, 'PDF ready');
+  const baseTitle = inferDocumentTitle(file.name, sanitized);
+  const mdTitle = baseTitle.toLowerCase().endsWith('.pdf')
+    ? `${baseTitle.slice(0, -4)}.md`
+    : baseTitle.toLowerCase().endsWith('.md')
+      ? baseTitle
+      : `${baseTitle}.md`;
+
+  onProgress?.(100, 'PDF text extracted as Markdown');
 
   return {
-    id: generateDocumentId('pdf'),
-    title,
-    sourceType: 'pdf',
+    id: generateDocumentId('md'),
+    title: mdTitle,
+    sourceType: 'md',
     rawText: sanitized,
     wordCount,
     createdAt: Date.now(),
     chapterMap,
+    storageBytes: computeByteSize(sanitized),
   };
 }
 
@@ -502,6 +522,7 @@ async function parseEpubFile(
     wordCount: totalWords,
     createdAt: Date.now(),
     chapterMap: chapters.length > 0 ? chapters : extractChaptersFromText(combinedText),
+    storageBytes: computeByteSize(combinedText),
   };
 }
 
@@ -572,6 +593,7 @@ export async function parseUploadedFile(
       wordCount,
       createdAt: Date.now(),
       chapterMap,
+      storageBytes: computeByteSize(sanitized),
     };
   }
 

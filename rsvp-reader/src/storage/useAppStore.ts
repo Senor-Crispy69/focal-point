@@ -98,6 +98,10 @@ export interface AppStoreState {
   ) => Promise<IngestedDocument | null>;
   deleteDocument: (documentId: string) => Promise<void>;
   removeDocument: (documentId: string) => Promise<void>;
+  setDocumentCloudStatus: (
+    documentId: string,
+    storedInCloud: boolean
+  ) => Promise<void>;
   restoreSampleDocuments: () => Promise<void>;
   updateSettings: (partial: Partial<RSVPSettings>) => void;
   setSettings: (
@@ -528,6 +532,21 @@ export function useAppStoreInternal(options: UseAppStoreOptions = {}): AppStoreS
     [activeDocumentId, ensureTokenizedPayload, flushPendingProgress]
   );
 
+  const setDocumentCloudStatus = useCallback(
+    async (documentId: string, storedInCloud: boolean) => {
+      const doc =
+        documents.find((d) => d.id === documentId) ??
+        (await getDocumentFromDb(documentId));
+      if (!doc) return;
+      const updated: IngestedDocument = { ...doc, storedInCloud };
+      await saveDocumentToDb(updated);
+      setDocuments((prev) =>
+        prev.map((d) => (d.id === documentId ? updated : d))
+      );
+    },
+    [documents]
+  );
+
   const restoreSampleDocuments = useCallback(async () => {
     for (const sampleDoc of BUILT_IN_SAMPLE_DOCUMENTS) {
       const payload = tokenizeDocument(sampleDoc);
@@ -779,6 +798,7 @@ export function useAppStoreInternal(options: UseAppStoreOptions = {}): AppStoreS
       updateDocumentContent,
       deleteDocument,
       removeDocument: deleteDocument,
+      setDocumentCloudStatus,
       restoreSampleDocuments,
       updateSettings,
       setSettings,
@@ -818,6 +838,7 @@ export function useAppStoreInternal(options: UseAppStoreOptions = {}): AppStoreS
       addDocument,
       updateDocumentContent,
       deleteDocument,
+      setDocumentCloudStatus,
       restoreSampleDocuments,
       updateSettings,
       setSettings,

@@ -13,9 +13,13 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  Cloud,
+  CloudOff,
+  CloudUpload,
   Download,
   FileText,
   FolderOpen,
+  HardDrive,
   Play,
   RotateCcw,
   Sparkles,
@@ -23,6 +27,8 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import type { CloudStorageUsage } from '../firebase/cloudSyncService';
+import { formatBytes } from '../firebase/cloudSyncService';
 
 export interface LibraryDashboardProps {
   documents: IngestedDocument[];
@@ -31,6 +37,8 @@ export interface LibraryDashboardProps {
   bookmarks: Bookmark[];
   recentSessions?: ReadingSessionLog[];
   settings: RSVPSettings;
+  cloudStorageUsage?: CloudStorageUsage | null;
+  isLoggedIn?: boolean;
   onSelectDocument: (doc: IngestedDocument, startWordIndex?: number) => void;
   onDeleteDocument: (docId: string) => void;
   onRemoveBookmark: (bookmarkId: string) => void;
@@ -40,6 +48,10 @@ export interface LibraryDashboardProps {
   onExportBackup: () => Promise<void> | void;
   onImportBackup: (jsonString: string) => Promise<void> | void;
   onRestoreSamples?: () => void;
+  onTriggerSync?: () => Promise<void> | void;
+  onSaveDocToCloud?: (doc: IngestedDocument) => Promise<void> | void;
+  onRemoveDocFromCloud?: (docId: string) => Promise<void> | void;
+  onRequireLogin?: () => void;
   ingestionSlot?: React.ReactNode;
 }
 
@@ -59,6 +71,8 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
   bookmarks,
   recentSessions = [],
   settings,
+  cloudStorageUsage,
+  isLoggedIn = false,
   onSelectDocument,
   onDeleteDocument,
   onRemoveBookmark,
@@ -67,6 +81,10 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
   onExportBackup,
   onImportBackup,
   onRestoreSamples,
+  onTriggerSync,
+  onSaveDocToCloud,
+  onRemoveDocFromCloud,
+  onRequireLogin,
   ingestionSlot,
 }) => {
   const palette = THEME_PALETTES[settings.activeTheme] ?? THEME_PALETTES['oled-dark'];
@@ -201,6 +219,91 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
 
       {/* Optional Embedded Ingestion Dropzone Slot */}
       {ingestionSlot && <div>{ingestionSlot}</div>}
+
+      {/* Firebase Cloud Storage Quota & Cross-Device Sync Card */}
+      <div
+        className="p-5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-lg space-y-3"
+        data-testid="firebase-cloud-storage-card"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+              <Cloud className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold tracking-tight text-white">
+                  Firebase Cloud Storage
+                </h3>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-neutral-800 border border-neutral-700 text-sky-300">
+                  50 MB Max
+                </span>
+              </div>
+              <p className="text-xs text-neutral-400 mt-0.5">
+                {isLoggedIn
+                  ? `${cloudStorageUsage?.formattedUsed || '0 MB'} used of 50.0 MB (${cloudStorageUsage?.percentage || 0}%) • ${documents.filter((d) => d.storedInCloud).length} document(s) synced across devices`
+                  : 'Sign in with Google to enable 50 MB of free cross-device Cloud Storage for all your documents.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-center">
+            {isLoggedIn ? (
+              onTriggerSync && (
+                <button
+                  type="button"
+                  onClick={() => onTriggerSync()}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-800/80 border border-neutral-700/60 hover:bg-neutral-700/80 active:scale-95 transition-all text-neutral-200 cursor-pointer"
+                  title="Sync with Firebase Cloud"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Sync Cloud</span>
+                </button>
+              )
+            ) : (
+              onRequireLogin && (
+                <button
+                  type="button"
+                  onClick={onRequireLogin}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold text-white shadow-md transition-all active:scale-95 cursor-pointer"
+                  style={{ backgroundColor: orpColor }}
+                >
+                  <Cloud className="w-3.5 h-3.5 fill-current" />
+                  <span>Sign in to Enable</span>
+                </button>
+              )
+            )}
+          </div>
+        </div>
+
+        {/* 50MB Quota Progress Bar */}
+        {isLoggedIn && (
+          <div className="space-y-1.5 pt-1">
+            <div className="w-full h-2 rounded-full bg-neutral-800 overflow-hidden border border-neutral-800">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, Math.max(1, cloudStorageUsage?.percentage || 0))}%`,
+                  backgroundColor:
+                    (cloudStorageUsage?.percentage || 0) > 90
+                      ? '#EF4444'
+                      : (cloudStorageUsage?.percentage || 0) > 75
+                        ? '#F59E0B'
+                        : '#38BDF8',
+                }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
+              <span>{cloudStorageUsage?.formattedUsed || '0 MB'} used</span>
+              <span>
+                {cloudStorageUsage
+                  ? `${Math.max(0, 50 - cloudStorageUsage.usedBytes / (1024 * 1024)).toFixed(1)} MB available`
+                  : '50.0 MB available'}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* iOS Segmented Filter Control */}
       <div
@@ -417,15 +520,34 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border border-neutral-800/60"
-                      style={{
-                        backgroundColor: palette.bgElevated,
-                        color: orpColor,
-                      }}
-                    >
-                      {SOURCE_BADGE_LABELS[doc.sourceType] ?? doc.sourceType}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border border-neutral-800/60"
+                        style={{
+                          backgroundColor: palette.bgElevated,
+                          color: orpColor,
+                        }}
+                      >
+                        {SOURCE_BADGE_LABELS[doc.sourceType] ?? doc.sourceType}
+                      </span>
+                      {doc.storedInCloud ? (
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-sky-500/15 border border-sky-500/30 text-sky-400"
+                          title="Stored in Firebase Cloud across devices"
+                        >
+                          <Cloud className="w-3 h-3" />
+                          <span>Cloud ({formatBytes(doc.storageBytes || doc.rawText.length)})</span>
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-neutral-800/80 border border-neutral-700/60 text-neutral-400"
+                          title="Stored locally in device IndexedDB"
+                        >
+                          <HardDrive className="w-3 h-3" />
+                          <span>Local ({formatBytes(doc.storageBytes || doc.rawText.length)})</span>
+                        </span>
+                      )}
+                    </div>
 
                     <div className="flex items-center gap-1">
                       {prog?.completedStatus && (
@@ -507,18 +629,47 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectDocument(doc, currentWord)}
-                      className="flex-1 min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl text-xs font-semibold text-white transition-transform active:scale-98"
+                      className="flex-1 min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl text-xs font-semibold text-white transition-transform active:scale-98 cursor-pointer"
                       style={{ backgroundColor: orpColor }}
                     >
                       <Play className="w-4 h-4 fill-current" />
                       <span>{pct > 0 && pct < 100 ? 'Resume Reading' : 'Read Now'}</span>
                     </button>
 
+                    {/* Cloud storage toggle button */}
+                    {doc.storedInCloud ? (
+                      onRemoveDocFromCloud && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveDocFromCloud(doc.id)}
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-medium border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 hover:bg-neutral-800/80 transition-colors text-neutral-400 hover:text-amber-400 cursor-pointer"
+                          title="Remove from Firebase Cloud to free up quota, keeping your local copy"
+                          aria-label={`Unsync ${doc.title} from cloud`}
+                        >
+                          <CloudOff className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Unsync</span>
+                        </button>
+                      )
+                    ) : (
+                      onSaveDocToCloud && (
+                        <button
+                          type="button"
+                          onClick={() => onSaveDocToCloud(doc)}
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-medium border border-sky-500/30 backdrop-blur-md bg-sky-500/10 hover:bg-sky-500/20 transition-colors text-sky-400 cursor-pointer"
+                          title="Save to Firebase Cloud for cross-device sync (50MB quota)"
+                          aria-label={`Save ${doc.title} to cloud`}
+                        >
+                          <CloudUpload className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">To Cloud</span>
+                        </button>
+                      )
+                    )}
+
                     {pct > 0 && (
                       <button
                         type="button"
                         onClick={() => onSelectDocument(doc, 0)}
-                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 py-2.5 px-3.5 rounded-2xl text-xs font-medium border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 transition-colors active:scale-95"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 py-2.5 px-3.5 rounded-2xl text-xs font-medium border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 transition-colors active:scale-95 cursor-pointer"
                         style={{
                           color: palette.textMuted,
                         }}

@@ -19,6 +19,7 @@ rules_version = '2';
 //   - progressMap: map (optional, <= 2000 entries)
 //   - lastActiveDocumentId: string | null (optional, size <= 256)
 //   - updatedAt: number (optional, int/float >= 0)
+//   - cloudStorageBytesUsed: number (optional, int/float >= 0 && <= 52428800)
 //
 // Collection: users/{userId}/documents
 // Document ID: {docId}
@@ -34,6 +35,8 @@ rules_version = '2';
 //   - updatedAt: number (optional, int/float >= 0)
 //   - isChunked: bool (optional)
 //   - chunkCount: int (optional, int >= 0 && <= 10000)
+//   - storageBytes: number (optional, int/float >= 0 && <= 52428800)
+//   - storedInCloud: bool (optional)
 //
 // Collection: users/{userId}/documents/{docId}/chunks
 // Document ID: {chunkId}
@@ -202,7 +205,8 @@ service cloud.firestore {
         'settings',
         'progressMap',
         'lastActiveDocumentId',
-        'updatedAt'
+        'updatedAt',
+        'cloudStorageBytesUsed'
       ];
     }
 
@@ -218,7 +222,9 @@ service cloud.firestore {
         (!('settings' in data) || isValidMap(data.settings, 64)) &&
         (!('progressMap' in data) || isValidMap(data.progressMap, 2000)) &&
         isValidOptionalNullableString(data, 'lastActiveDocumentId', 0, 256) &&
-        isValidOptionalNonNegativeNumber(data, 'updatedAt');
+        isValidOptionalNonNegativeNumber(data, 'updatedAt') &&
+        (!('cloudStorageBytesUsed' in data) ||
+          (isNonNegativeNumber(data.cloudStorageBytesUsed) && data.cloudStorageBytesUsed <= 52428800));
     }
 
     function documentAllowedFields() {
@@ -233,7 +239,9 @@ service cloud.firestore {
         'chapterMap',
         'updatedAt',
         'isChunked',
-        'chunkCount'
+        'chunkCount',
+        'storageBytes',
+        'storedInCloud'
       ];
     }
 
@@ -258,7 +266,10 @@ service cloud.firestore {
         isValidList(data.chapterMap, 2000) &&
         isValidOptionalNonNegativeNumber(data, 'updatedAt') &&
         (!('isChunked' in data) || data.isChunked is bool) &&
-        (!('chunkCount' in data) || (data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 10000));
+        (!('chunkCount' in data) || (data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 10000)) &&
+        (!('storageBytes' in data) ||
+          (isNonNegativeNumber(data.storageBytes) && data.storageBytes <= 52428800)) &&
+        (!('storedInCloud' in data) || data.storedInCloud is bool);
     }
 
     function chunkAllowedFields() {

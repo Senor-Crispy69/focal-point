@@ -45,6 +45,7 @@ import {
   QuickPasteButton,
   RawTextModal,
 } from './ingestion';
+import { computeByteSize } from './ingestion/fileParsers';
 import { SettingsModal } from './settings';
 import { useAppStore } from './storage';
 import { AnalyticsDashboard, createSessionTracker } from './analytics';
@@ -64,7 +65,9 @@ import {
   deleteBookmarkFromCloud,
   saveSessionLogToCloud,
   saveQuizResultToCloud,
+  getUserCloudStorageUsage,
   type CloudSyncStatus,
+  type CloudStorageUsage,
 } from './firebase/cloudSyncService';
 import { AuthAccountModal } from './firebase/AuthAccountModal';
 import {
@@ -99,6 +102,7 @@ export const App: React.FC = () => {
     addDocument,
     updateDocumentContent,
     deleteDocument,
+    setDocumentCloudStatus,
     updateSettings,
     resetSettings,
     applySettingsPreset,
@@ -124,6 +128,7 @@ export const App: React.FC = () => {
   const [isMouseIdle, setIsMouseIdle] = useState(false);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [cloudStorageUsage, setCloudStorageUsage] = useState<CloudStorageUsage | null>(null);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>({
     isSyncing: false,
     lastSyncedAt: null,
@@ -144,12 +149,27 @@ export const App: React.FC = () => {
   const storeRef = useRef(store);
   storeRef.current = store;
 
+  const refreshStorageUsage = useCallback(async (userToQuery?: User | null) => {
+    const targetUser = userToQuery !== undefined ? userToQuery : currentUser;
+    if (!targetUser) {
+      setCloudStorageUsage(null);
+      return;
+    }
+    try {
+      const usage = await getUserCloudStorageUsage(targetUser);
+      setCloudStorageUsage(usage);
+    } catch (err) {
+      console.warn('[CloudStorage] Failed to query storage quota:', err);
+    }
+  }, [currentUser]);
+
   const handleTriggerSync = useCallback(async () => {
     if (!currentUser) return;
     setSyncStatus((s) => ({ ...s, isSyncing: true, error: null }));
     try {
       const result = await syncUserData(currentUser);
       await storeRef.current.refreshLibrary();
+      await refreshStorageUsage(currentUser);
       setSyncStatus({
         isSyncing: false,
         lastSyncedAt: Date.now(),
@@ -164,7 +184,38 @@ export const App: React.FC = () => {
         error: err?.message || 'Sync failed',
       }));
     }
-  }, [currentUser]);
+  }, [currentUser, refreshStorageUsage]);
+
+  const handleSaveDocToCloud = useCallback(
+    async (doc: IngestedDocument) => {
+      if (!currentUser) {
+        setAuthModalOpen(true);
+        return;
+      }
+      try {
+        await saveDocumentToCloud(currentUser, doc);
+        await setDocumentCloudStatus(doc.id, true);
+        await refreshStorageUsage(currentUser);
+      } catch (err: any) {
+        alert(err?.message || 'Failed to save document to Firebase Cloud.');
+      }
+    },
+    [currentUser, setDocumentCloudStatus, refreshStorageUsage]
+  );
+
+  const handleRemoveDocFromCloud = useCallback(
+    async (docId: string) => {
+      if (!currentUser) return;
+      try {
+        await deleteDocumentFromCloud(currentUser, docId);
+        await setDocumentCloudStatus(docId, false);
+        await refreshStorageUsage(currentUser);
+      } catch (err: any) {
+        alert(err?.message || 'Failed to remove document from Firebase Cloud.');
+      }
+    },
+    [currentUser, setDocumentCloudStatus, refreshStorageUsage]
+  );
 
   // Firebase Auth state listener and initial cloud sync — runs ONCE on app mount
   useEffect(() => {
@@ -180,6 +231,7 @@ export const App: React.FC = () => {
         try {
           const result = await syncUserData(user);
           await storeRef.current.refreshLibrary();
+          await refreshStorageUsage(user);
           setSyncStatus({
             isSyncing: false,
             lastSyncedAt: Date.now(),
@@ -201,11 +253,12 @@ export const App: React.FC = () => {
           error: null,
           docsSynced: 0,
         });
+        setCloudStorageUsage(null);
       }
     });
 
     return () => unsub();
-  }, []);
+  }, [refreshStorageUsage]);
 
   // Lock viewport against iOS Safari/PWA document pull-to-refresh & elastic rubber-band outside scroll containers
   useEffect(() => {
@@ -522,17 +575,26 @@ export const App: React.FC = () => {
             updatedChapters.length > 0 ? updatedChapters : doc.chapterMap,
         };
       }
+      targetDoc = {
+        ...targetDoc,
+        storageBytes: targetDoc.storageBytes ?? computeByteSize(targetDoc.rawText),
+      };
       await addDocument(targetDoc, undefined, true);
-      if (currentUser) {
-        saveDocumentToCloud(currentUser, targetDoc).catch((err) =>
-          console.warn('[CloudSync] Doc save error:', err)
-        );
+      if (currentUser && targetDoc.storedInCloud !== false) {
+        try {
+          await saveDocumentToCloud(currentUser, targetDoc);
+          await refreshStorageUsage(currentUser);
+        } catch (err: any) {
+          console.warn('[CloudSync] Doc save error:', err);
+          alert(err?.message || 'Could not save to Firebase Cloud (50MB quota reached).');
+        }
       }
       setActiveTab('reader');
     },
     [
       addDocument,
       currentUser,
+      refreshStorageUsage,
       settings.autoConvertOnIngest,
       settings.headingAsteriskPlacement,
       settings.longSentenceWordThreshold,
@@ -754,6 +816,7 @@ export const App: React.FC = () => {
               <div className="hidden lg:block">
                 <QuickPasteButton
                   label="Quick Paste"
+                  isLoggedIn={!!currentUser}
                   onDocumentIngested={handleDocumentIngested}
                   onOpenRawModalFallback={() => setRawTextModalOpen(true)}
                 />
@@ -975,13 +1038,17 @@ export const App: React.FC = () => {
             bookmarks={bookmarks}
             recentSessions={sessions}
             settings={settings}
+            cloudStorageUsage={cloudStorageUsage}
+            isLoggedIn={!!currentUser}
             onSelectDocument={handleSelectDocumentFromLibrary}
             onDeleteDocument={async (docId) => {
               await deleteDocument(docId);
               if (currentUser) {
-                deleteDocumentFromCloud(currentUser, docId).catch((err) =>
-                  console.warn('[CloudSync] Doc delete error:', err)
-                );
+                deleteDocumentFromCloud(currentUser, docId)
+                  .then(() => refreshStorageUsage(currentUser))
+                  .catch((err) =>
+                    console.warn('[CloudSync] Doc delete error:', err)
+                  );
               }
             }}
             onRemoveBookmark={(bmId) => {
@@ -997,10 +1064,21 @@ export const App: React.FC = () => {
             onQuickPaste={handleQuickPasteFallback}
             onExportBackup={handleExportLibraryJson}
             onImportBackup={handleImportLibraryJson}
+            onTriggerSync={handleTriggerSync}
+            onSaveDocToCloud={handleSaveDocToCloud}
+            onRemoveDocFromCloud={handleRemoveDocFromCloud}
+            onRequireLogin={() => setAuthModalOpen(true)}
             ingestionSlot={
               <FileDropzoneCard
                 onDocumentIngested={handleDocumentIngested}
                 compact
+                isLoggedIn={!!currentUser}
+                cloudStorageFormatted={
+                  cloudStorageUsage?.formattedUsed
+                    ? `${cloudStorageUsage.formattedUsed} / 50.0 MB`
+                    : undefined
+                }
+                onRequireLogin={() => setAuthModalOpen(true)}
               />
             }
           />
@@ -1226,6 +1304,16 @@ export const App: React.FC = () => {
             targetWpm={settings.defaultWPM}
             headingAsteriskPlacement={settings.headingAsteriskPlacement}
             longSentenceWordThreshold={settings.longSentenceWordThreshold}
+            isLoggedIn={!!currentUser}
+            cloudStorageFormatted={
+              cloudStorageUsage?.formattedUsed
+                ? `${cloudStorageUsage.formattedUsed} / 50.0 MB`
+                : undefined
+            }
+            onRequireLogin={() => {
+              setRawTextModalOpen(false);
+              setAuthModalOpen(true);
+            }}
           />
         )}
 
