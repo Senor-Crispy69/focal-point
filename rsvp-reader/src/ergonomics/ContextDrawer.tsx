@@ -123,123 +123,154 @@ export const ContextDrawer: React.FC<ContextDrawerProps> = ({
   };
 
   return (
-    <aside
+    <div
+      className="fixed inset-0 z-50 flex flex-col justify-end items-center bg-black/60 backdrop-blur-sm sm:px-4 sm:pt-6"
+      role="dialog"
+      aria-modal="true"
       aria-label="Surrounding Context Drawer"
-      data-testid="context-drawer"
-      className="w-full max-w-3xl mx-auto rounded-2xl border border-zinc-800/80 bg-zinc-900/95 text-zinc-100 shadow-2xl backdrop-blur-md overflow-hidden transition-all"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose?.();
+        }
+      }}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-zinc-800/80 bg-zinc-950/50">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <BookOpen className="w-4 h-4 shrink-0 text-amber-400" />
-          <div className="truncate">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold tracking-tight text-zinc-100">
-                Surrounding Context
-              </span>
-              {currentChapterTitle && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 truncate max-w-[200px]">
-                  {currentChapterTitle}
-                </span>
-              )}
+      <aside
+        aria-label="Surrounding Context Drawer"
+        data-testid="context-drawer"
+        className="w-full max-w-3xl mx-auto rounded-t-3xl sm:rounded-3xl border-t border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-neutral-100 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] transition-all duration-300 ease-out"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* iOS Drag Handle Pill */}
+        <div className="pt-1.5 pb-0.5 shrink-0">
+          <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
+        </div>
+
+        {/* Sheet Header */}
+        <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-neutral-800/60 bg-neutral-900/60">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
+              <BookOpen className="w-4 h-4 shrink-0" />
             </div>
-            <p className="text-xs text-zinc-400">
-              {tokens.length > 0 ? (
-                <>
-                  Showing words{' '}
-                  <span className="font-mono text-zinc-200">{contextWindow.startIndex + 1}</span>
-                  {' – '}
-                  <span className="font-mono text-zinc-200">{contextWindow.endIndex + 1}</span> of{' '}
-                  <span className="font-mono text-zinc-200">{tokens.length}</span>
-                  {documentTitle ? ` • ${documentTitle}` : ''}
-                </>
-              ) : (
-                'No active document loaded'
-              )}
-            </p>
+            <div className="truncate">
+              <div className="flex items-center gap-2">
+                <span className="text-sm sm:text-base font-semibold tracking-tight text-neutral-100">
+                  Surrounding Context
+                </span>
+                {currentChapterTitle && (
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-800 border border-neutral-800/60 text-neutral-300 truncate max-w-[200px]">
+                    {currentChapterTitle}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-neutral-400">
+                {tokens.length > 0 ? (
+                  <>
+                    Showing words{' '}
+                    <span className="font-mono text-neutral-200">{contextWindow.startIndex + 1}</span>
+                    {' – '}
+                    <span className="font-mono text-neutral-200">{contextWindow.endIndex + 1}</span> of{' '}
+                    <span className="font-mono text-neutral-200">{tokens.length}</span>
+                    {documentTitle ? ` • ${documentTitle}` : ''}
+                  </>
+                ) : (
+                  'No active document loaded'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {tokens.length > 0 && (
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-xl bg-neutral-800/80 border border-neutral-800/60 text-neutral-300">
+                <Crosshair className="w-3.5 h-3.5 text-red-400" />
+                Word #{contextWindow.activeIndex + 1}
+              </span>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close context drawer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-full bg-neutral-800/80 border border-neutral-800/60 text-neutral-300 hover:text-white hover:bg-neutral-700 active:scale-95 transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {tokens.length > 0 && (
-            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono px-2.5 py-1 rounded-md bg-zinc-800/90 text-zinc-300">
-              <Crosshair className="w-3.5 h-3.5 text-red-400" />
-              Word #{contextWindow.activeIndex + 1}
-            </span>
-          )}
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close context drawer"
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        {/* Surrounding Text Body */}
+        <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto scroll-smooth px-5 py-4 space-y-3.5 text-base leading-relaxed select-none">
+          {paragraphGroups.length === 0 ? (
+            <p className="text-sm text-neutral-500 italic text-center py-6">
+              Load or select a document to inspect surrounding context words.
+            </p>
+          ) : (
+            paragraphGroups.map((group, groupIdx) => {
+              const firstTokenIndex = group[0]?.index ?? groupIdx;
+              return (
+                <p
+                  key={`context-para-${firstTokenIndex}`}
+                  data-paragraph-index={group[0]?.paragraphIndex ?? groupIdx}
+                  className="rounded-2xl border border-neutral-800/60 bg-neutral-950/50 p-3.5 text-neutral-300 leading-8 tracking-wide"
+                >
+                  {group.map((token) => {
+                    const isActive = token.index === contextWindow.activeIndex;
+                    return (
+                      <React.Fragment key={token.index}>
+                        <button
+                          ref={isActive ? activeWordRef : null}
+                          type="button"
+                          onClick={() => handleWordClick(token.index)}
+                          data-word-index={token.index}
+                          data-active={isActive ? 'true' : 'false'}
+                          aria-current={isActive ? 'true' : undefined}
+                          title={`Jump to word #${token.index + 1}`}
+                          style={
+                            isActive
+                              ? {
+                                  borderColor: accentColor,
+                                  boxShadow: `0 0 0 1px ${accentColor}`,
+                                }
+                              : undefined
+                          }
+                          className={`inline rounded-lg px-1.5 py-0.5 mx-0.5 text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-red-500/20 text-white font-semibold border'
+                              : 'hover:bg-neutral-800/90 hover:text-white text-neutral-300'
+                          }`}
+                        >
+                          {renderWordContent(token)}
+                        </button>{' '}
+                      </React.Fragment>
+                    );
+                  })}
+                </p>
+              );
+            })
           )}
         </div>
-      </div>
 
-      {/* Surrounding Text Body */}
-      <div className="max-h-72 overflow-y-auto px-5 py-4 space-y-3.5 text-base leading-relaxed select-none">
-        {paragraphGroups.length === 0 ? (
-          <p className="text-sm text-zinc-500 italic text-center py-6">
-            Load or select a document to inspect surrounding context words.
-          </p>
-        ) : (
-          paragraphGroups.map((group, groupIdx) => {
-            const firstTokenIndex = group[0]?.index ?? groupIdx;
-            return (
-              <p
-                key={`context-para-${firstTokenIndex}`}
-                data-paragraph-index={group[0]?.paragraphIndex ?? groupIdx}
-                className="text-zinc-300 leading-7 tracking-wide"
+        {/* Footer Hint */}
+        <div className="flex items-center justify-between px-5 py-3 border-t border-neutral-800/60 bg-neutral-900/60 text-xs text-neutral-400">
+          <span>Tap any word to jump directly to that position</span>
+          <div className="flex items-center gap-3">
+            {isBionic && (
+              <span className="font-medium text-amber-400/90">Bionic Fixation Active</span>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl border border-neutral-800/60 bg-neutral-800/80 px-4 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700 hover:text-white active:scale-95 transition-all"
               >
-                {group.map((token) => {
-                  const isActive = token.index === contextWindow.activeIndex;
-                  return (
-                    <React.Fragment key={token.index}>
-                      <button
-                        ref={isActive ? activeWordRef : null}
-                        type="button"
-                        onClick={() => handleWordClick(token.index)}
-                        data-word-index={token.index}
-                        data-active={isActive ? 'true' : 'false'}
-                        aria-current={isActive ? 'true' : undefined}
-                        title={`Jump to word #${token.index + 1}`}
-                        style={
-                          isActive
-                            ? {
-                                borderColor: accentColor,
-                                boxShadow: `0 0 0 1px ${accentColor}`,
-                              }
-                            : undefined
-                        }
-                        className={`inline rounded px-1 py-0.5 mx-0.5 text-left transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-red-500/20 text-white font-semibold border'
-                            : 'hover:bg-zinc-800/90 hover:text-white text-zinc-300'
-                        }`}
-                      >
-                        {renderWordContent(token)}
-                      </button>{' '}
-                    </React.Fragment>
-                  );
-                })}
-              </p>
-            );
-          })
-        )}
-      </div>
-
-      {/* Footer Hint */}
-      <div className="flex items-center justify-between px-5 py-2.5 border-t border-zinc-800/70 bg-zinc-950/40 text-xs text-zinc-400">
-        <span>Click any word to jump directly to that position</span>
-        {isBionic && (
-          <span className="font-medium text-amber-400/90">Bionic Fixation Active</span>
-        )}
-      </div>
-    </aside>
+                Done
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
+    </div>
   );
 };
 

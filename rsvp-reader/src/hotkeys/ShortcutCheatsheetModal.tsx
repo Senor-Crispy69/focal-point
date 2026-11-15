@@ -91,10 +91,11 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex flex-col justify-end items-center bg-black/60 backdrop-blur-sm sm:px-4 sm:pt-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shortcut-cheatsheet-title"
+      data-testid="shortcut-cheatsheet-modal"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -102,13 +103,18 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
       }}
     >
       <div
-        className="relative w-full max-w-4xl rounded-2xl border border-zinc-800 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden my-8"
+        className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl border-t border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-neutral-100 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800/80 px-6 py-4 bg-zinc-900/50">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/10 border border-red-500/30 text-red-400">
+        {/* iOS Drag Handle Pill */}
+        <div className="pt-1.5 pb-0.5 shrink-0">
+          <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
+        </div>
+
+        {/* Sheet Header */}
+        <div className="flex items-center justify-between border-b border-neutral-800/60 px-5 sm:px-6 py-3.5 bg-neutral-900/60 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400">
               <svg
                 className="h-5 w-5"
                 viewBox="0 0 24 24"
@@ -123,14 +129,14 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
                 <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" />
               </svg>
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="shortcut-cheatsheet-title"
-                className="text-lg font-semibold tracking-tight text-zinc-100"
+                className="text-base sm:text-lg font-semibold tracking-tight text-neutral-100 truncate"
               >
                 Keyboard Shortcuts &amp; Touch Gestures
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-neutral-400 truncate">
                 Precision controls for hands-on-keyboard speed reading (automatically disabled inside text inputs)
               </p>
             </div>
@@ -140,17 +146,17 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
             type="button"
             onClick={onClose}
             aria-label="Close keyboard shortcuts modal"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/80 bg-zinc-800/70 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-2xl border border-neutral-800/60 bg-neutral-800/80 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-700 hover:text-white active:scale-95 transition-all shrink-0"
           >
             <span>Close</span>
-            <kbd className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 border border-zinc-700">
+            <kbd className="rounded-md bg-neutral-900 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400 border border-neutral-800/60">
               Esc
             </kbd>
           </button>
         </div>
 
         {/* Body */}
-        <div className="max-h-[75vh] overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
           {/* 2x2 Grid of Keyboard Shortcut Categories */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {CATEGORY_ORDER.map((category) => {
@@ -160,30 +166,30 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
                 <section
                   key={category}
                   aria-label={meta.title}
-                  className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-4 flex flex-col justify-between"
+                  className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 sm:p-5 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <h3 className="text-sm font-semibold text-zinc-100">{meta.title}</h3>
+                      <h3 className="text-sm font-semibold text-neutral-100">{meta.title}</h3>
                       <span
                         className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${meta.badgeColor}`}
                       >
                         {category}
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-400 mb-3">{meta.subtitle}</p>
+                    <p className="text-xs text-neutral-400 mb-3">{meta.subtitle}</p>
 
-                    <ul className="divide-y divide-zinc-800/60">
+                    <ul className="divide-y divide-neutral-800/60">
                       {items.map((shortcut) => (
                         <li
                           key={shortcut.id}
                           className="py-2.5 first:pt-1 last:pb-0 flex items-start justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-medium text-zinc-200">
+                            <div className="text-xs font-medium text-neutral-200">
                               {shortcut.label}
                             </div>
-                            <div className="text-[11px] text-zinc-400 leading-snug mt-0.5">
+                            <div className="text-[11px] text-neutral-400 leading-snug mt-0.5">
                               {shortcut.description}
                             </div>
                           </div>
@@ -192,9 +198,9 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
                             {shortcut.keys.map((keyLabel, idx) => (
                               <React.Fragment key={`${shortcut.id}-${keyLabel}-${idx}`}>
                                 {idx > 0 && (
-                                  <span className="text-[10px] text-zinc-500 font-medium">+</span>
+                                  <span className="text-[10px] text-neutral-500 font-medium">+</span>
                                 )}
-                                <kbd className="inline-flex min-w-[1.75rem] items-center justify-center rounded-md border border-zinc-700 bg-zinc-800/90 px-2 py-1 font-mono text-xs font-semibold text-zinc-100 shadow-inner">
+                                <kbd className="inline-flex min-w-[1.75rem] items-center justify-center rounded-lg border border-neutral-800/60 bg-neutral-800/90 px-2 py-1 font-mono text-xs font-semibold text-neutral-100 shadow-inner">
                                   {keyLabel}
                                 </kbd>
                               </React.Fragment>
@@ -212,14 +218,14 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
           {/* Touch & Mouse Scrubbing Gestures */}
           <section
             aria-label="Touch & Mouse Gestures"
-            className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-4"
+            className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 sm:p-5"
           >
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h3 className="text-sm font-semibold text-zinc-100">
+                <h3 className="text-sm font-semibold text-neutral-100">
                   Touch, Trackpad &amp; Mouse Wheel Gestures
                 </h3>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-neutral-400">
                   Direct stage interactions for mobile, tablet, and trackpad scrubbing
                 </p>
               </div>
@@ -232,20 +238,20 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
               {gestures.map((g) => (
                 <div
                   key={g.id}
-                  className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-3 flex flex-col justify-between"
+                  className="rounded-2xl border border-neutral-800/60 bg-neutral-950/60 p-3.5 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-semibold text-zinc-200">{g.label}</span>
-                      <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300 border border-zinc-700/70">
+                      <span className="text-xs font-semibold text-neutral-200">{g.label}</span>
+                      <span className="rounded-lg bg-neutral-800 px-2 py-0.5 font-mono text-[10px] text-neutral-300 border border-neutral-800/60">
                         {g.gesture}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-snug">{g.description}</p>
+                    <p className="text-[11px] text-neutral-400 leading-snug">{g.description}</p>
                   </div>
-                  <div className="mt-2 pt-1.5 border-t border-zinc-800/60 flex items-center justify-between text-[10px] text-zinc-500">
+                  <div className="mt-2.5 pt-2 border-t border-neutral-800/60 flex items-center justify-between text-[10px] text-neutral-500">
                     <span>Active Zone:</span>
-                    <span className="font-medium text-zinc-300">{g.zone}</span>
+                    <span className="font-medium text-neutral-300">{g.zone}</span>
                   </div>
                 </div>
               ))}
@@ -253,15 +259,19 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
           </section>
         </div>
 
-        {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 bg-zinc-900/50 px-6 py-3 text-xs text-zinc-400">
+        {/* Sheet Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-800/60 bg-neutral-900/80 px-5 sm:px-6 py-3 text-xs text-neutral-400 shrink-0">
           <span>
-            Tip: Hold <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200 border border-zinc-700">←</kbd> or{' '}
-            <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200 border border-zinc-700">→</kbd> to smoothly accelerate scrubbing speed up to 10x.
+            Tip: Hold <kbd className="rounded bg-neutral-800 px-1.5 py-0.5 font-mono text-[11px] text-neutral-200 border border-neutral-800/60">←</kbd> or{' '}
+            <kbd className="rounded bg-neutral-800 px-1.5 py-0.5 font-mono text-[11px] text-neutral-200 border border-neutral-800/60">→</kbd> to smoothly accelerate scrubbing speed up to 10x.
           </span>
-          <span>
-            Press <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200 border border-zinc-700">?</kbd> anytime to toggle
-          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-800/60 px-4 py-1.5 text-xs font-semibold text-neutral-100 active:scale-95 transition-all"
+          >
+            Done
+          </button>
         </div>
       </div>
     </div>

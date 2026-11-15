@@ -167,28 +167,26 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Post-Reading Retention Quiz"
       data-testid="retention-quiz-modal"
     >
       <div
-        className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
+        className="w-full max-w-3xl mx-auto max-h-[92vh] flex flex-col rounded-t-3xl border-t border-x border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)]"
         style={{
-          backgroundColor: palette.bgSurface,
-          borderColor: palette.borderColor,
           color: palette.textPrimary,
         }}
       >
-        {/* Modal Header */}
-        <div
-          className="flex items-center justify-between px-6 py-4 border-b shrink-0"
-          style={{ borderColor: palette.borderColor, backgroundColor: palette.bgElevated }}
-        >
+        {/* Mandatory iOS Drag Handle Pill */}
+        <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
+
+        {/* Sheet Header */}
+        <div className="flex items-center justify-between px-6 py-3.5 border-b border-neutral-800/60 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-2xl border border-neutral-800/60 flex items-center justify-center shrink-0"
               style={{ backgroundColor: `${orpColor}20`, color: orpColor }}
             >
               <Brain className="w-5 h-5" />
@@ -207,7 +205,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close retention quiz"
-            className="p-1.5 rounded-lg transition-opacity opacity-70 hover:opacity-100"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-neutral-800/70 hover:bg-neutral-700/80 border border-neutral-800/60 transition-all opacity-80 hover:opacity-100"
           >
             <X className="w-5 h-5" />
           </button>
@@ -216,7 +214,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
         {/* Scrollable Questions Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {questions.length === 0 ? (
-            <div className="text-center py-8 text-sm opacity-75">
+            <div className="text-center py-8 text-sm opacity-75 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-6">
               This document is too short to generate retention questions. Load a longer
               passage to test comprehension recall.
             </div>
@@ -225,7 +223,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
               {/* Completion Score & Auto-Logged Analytics Banner */}
               {allAnswered && (
                 <div
-                  className="rounded-xl border p-4 space-y-3"
+                  className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 space-y-3"
                   style={{
                     borderColor:
                       scorePercentage >= 75 ? '#10B981' : orpColor,
@@ -256,13 +254,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2 text-xs font-mono">
-                      <span
-                        className="px-2.5 py-1 rounded-md border"
-                        style={{
-                          borderColor: palette.borderColor,
-                          backgroundColor: palette.bgElevated,
-                        }}
-                      >
+                      <span className="px-3 py-1.5 rounded-xl border border-neutral-800/60 bg-neutral-900/80">
                         Verified Speed: <strong>{retentionVerifiedWpm} WPM</strong>
                       </span>
                     </div>
@@ -279,16 +271,12 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                 return (
                   <div
                     key={q.id}
-                    className="rounded-xl border p-4 space-y-3"
-                    style={{
-                      borderColor: palette.borderColor,
-                      backgroundColor: palette.bgElevated,
-                    }}
+                    className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 sm:p-5 space-y-3.5"
                     data-testid={`quiz-question-${qIdx}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded"
+                        className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full"
                         style={{
                           backgroundColor: `${orpColor}1A`,
                           color: orpColor,
@@ -319,13 +307,13 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                       {q.prompt}
                     </p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {q.options.map((opt, optIdx) => {
                         const isSelected = chosen === optIdx;
                         const isCorrectOpt = optIdx === q.correctIndex;
 
-                        let borderColor = palette.borderColor;
-                        let bg = 'transparent';
+                        let borderColor: string | undefined;
+                        let bg: string | undefined;
                         if (isAnswered) {
                           if (isCorrectOpt) {
                             borderColor = '#10B981';
@@ -343,7 +331,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                             disabled={isAnswered}
                             data-testid={`quiz-q${qIdx}-opt${optIdx}`}
                             onClick={() => handleSelectOption(q.id, optIdx)}
-                            className="text-left rounded-lg border px-3 py-2.5 text-xs sm:text-sm font-medium transition-colors flex items-center justify-between gap-2 disabled:cursor-default hover:border-current/40"
+                            className="min-h-[44px] min-w-[44px] text-left rounded-2xl border border-neutral-800/60 bg-neutral-950/50 px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all flex items-center justify-between gap-2 disabled:cursor-default hover:bg-neutral-800/70 active:scale-[0.99]"
                             style={{ borderColor, backgroundColor: bg }}
                           >
                             <span className="truncate">{opt}</span>
@@ -360,10 +348,8 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
 
                     {isAnswered && (
                       <div
-                        className="rounded-lg px-3 py-2 text-xs leading-relaxed border flex items-start gap-2"
+                        className="rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border border-neutral-800/60 bg-neutral-950/60 flex items-start gap-2"
                         style={{
-                          borderColor: palette.borderColor,
-                          backgroundColor: palette.bgSurface,
                           color: palette.textMuted,
                         }}
                       >
@@ -376,13 +362,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
               })}
 
               {/* Active Recall Takeaway Note */}
-              <div
-                className="rounded-xl border p-4 space-y-2"
-                style={{
-                  borderColor: palette.borderColor,
-                  backgroundColor: palette.bgElevated,
-                }}
-              >
+              <div className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 space-y-2.5">
                 <label
                   htmlFor="quiz-key-takeaway"
                   className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
@@ -399,14 +379,13 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                     onChange={(e) => setKeyTakeaway(e.target.value)}
                     onBlur={handleTakeawayBlurOrSave}
                     placeholder="Summarize the main idea in your own words to lock it into memory..."
-                    className="flex-1 rounded-lg border px-3 py-2 text-xs sm:text-sm bg-transparent focus:outline-none"
-                    style={{ borderColor: palette.borderColor }}
+                    className="min-h-[44px] flex-1 rounded-2xl border border-neutral-800/60 bg-neutral-950/60 px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none"
                   />
                   {allAnswered && keyTakeaway.trim().length > 0 && (
                     <button
                       type="button"
                       onClick={handleTakeawayBlurOrSave}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white shrink-0"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-2xl text-xs font-semibold text-white shrink-0 transition-transform active:scale-95"
                       style={{ backgroundColor: orpColor }}
                     >
                       Save Note
@@ -419,21 +398,17 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t shrink-0"
-          style={{ borderColor: palette.borderColor, backgroundColor: palette.bgElevated }}
-        >
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shrink-0">
           <button
             type="button"
             onClick={() => setAttemptSeed((s) => s + 1)}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-opacity opacity-80 hover:opacity-100"
-            style={{ borderColor: palette.borderColor }}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 rounded-2xl border border-neutral-800/60 bg-neutral-800/60 hover:bg-neutral-800 px-4 py-2.5 text-xs sm:text-sm font-medium transition-all active:scale-95"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             New Questions
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {onViewAnalytics && (
               <button
                 type="button"
@@ -445,7 +420,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                   onClose();
                   onViewAnalytics();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 rounded-2xl border border-neutral-800/60 px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all active:scale-95"
                 style={{
                   borderColor: orpColor,
                   backgroundColor: `${orpColor}18`,
@@ -464,7 +439,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                 }
                 onClose();
               }}
-              className="rounded-lg px-4 py-2 text-xs font-semibold text-white"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-lg transition-transform active:scale-95"
               style={{ backgroundColor: orpColor }}
             >
               {allAnswered ? 'Done' : 'Skip for Now'}
@@ -477,4 +452,3 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
 };
 
 export default RetentionQuizModal;
-

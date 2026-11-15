@@ -321,7 +321,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 flex flex-col justify-end items-center bg-black/60 backdrop-blur-sm sm:px-4 sm:pt-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="rsvp-settings-modal-title"
@@ -329,42 +329,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-zinc-800 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/80 bg-zinc-900/60">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-500/10 border border-red-500/30 text-red-400">
+      <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-3xl border-t border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-neutral-100 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out">
+        {/* iOS Drag Handle Pill */}
+        <div className="pt-1.5 pb-0.5 shrink-0">
+          <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
+        </div>
+
+        {/* Sheet Navigation Bar Header */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3 border-b border-neutral-800/60 bg-neutral-900/60 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400">
               <Sliders className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="rsvp-settings-modal-title"
-                className="text-lg font-semibold tracking-tight text-white"
+                className="text-base sm:text-lg font-semibold tracking-tight text-white truncate"
               >
                 Reader Settings & Ergonomics
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-neutral-400 truncate">
                 Fine-tune velocity, optical recognition point alignment, and
                 visual ergonomics
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/80 bg-zinc-800/70 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-2xl border border-neutral-800/60 bg-neutral-800/70 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white active:scale-[0.98] transition-all"
               title="Reset all settings to factory defaults"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Reset to Defaults
+              <span className="hidden sm:inline">Reset to Defaults</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close settings"
-              className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-neutral-800/80 border border-neutral-800/60 p-2 text-neutral-300 hover:bg-neutral-700 hover:text-white active:scale-95 transition-all"
             >
               <X className="w-5 h-5" />
             </button>
@@ -372,39 +377,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Live-Preview Mini-RSVP Widget */}
-        <div className="px-6 pt-4 pb-3 bg-zinc-900/40 border-b border-zinc-800/80">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+        <div className="px-5 sm:px-6 pt-3.5 pb-3.5 bg-neutral-950/50 border-b border-neutral-800/60 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               Live-Preview Mini-RSVP Stage
             </span>
-            <div className="flex items-center gap-3 text-xs text-zinc-400">
+            <div className="flex items-center gap-2.5 text-xs text-neutral-400">
               <span>
-                <strong className="text-zinc-200">{settings.defaultWPM}</strong>{' '}
+                <strong className="text-neutral-200">{settings.defaultWPM}</strong>{' '}
                 WPM
               </span>
               <span>•</span>
               <span>
-                <strong className="text-zinc-200">{settings.chunkSize}</strong>{' '}
+                <strong className="text-neutral-200">{settings.chunkSize}</strong>{' '}
                 {settings.chunkSize === 1 ? 'word' : 'words'}/flash
               </span>
-              <span>•</span>
-              <span>{settings.fontFamily}</span>
+              <span className="hidden sm:inline">•</span>
+              <span className="hidden sm:inline">{settings.fontFamily}</span>
               <button
                 type="button"
                 onClick={() => {
                   wordsPlayedRef.current = 0;
                   setPreviewPlaying((p) => !p);
                 }}
-                className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-800/60 bg-neutral-800/80 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:bg-neutral-700 active:scale-95 transition-all"
               >
                 {previewPlaying ? (
                   <>
-                    <Pause className="w-3 h-3" /> Pause
+                    <Pause className="w-3.5 h-3.5" /> Pause
                   </>
                 ) : (
                   <>
-                    <Play className="w-3 h-3" /> Play
+                    <Play className="w-3.5 h-3.5" /> Play
                   </>
                 )}
               </button>
@@ -412,7 +417,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           <div
-            className="relative flex items-center justify-center h-28 rounded-xl border border-zinc-800 overflow-hidden select-none transition-colors duration-200"
+            className="relative flex items-center justify-center h-28 rounded-2xl border border-neutral-800/60 overflow-hidden select-none transition-colors duration-200 shadow-inner"
             style={{
               backgroundColor: activeThemeMeta.bgHex,
               color: activeThemeMeta.textHex,
@@ -476,15 +481,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Settings Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-8">
+        {/* Scrollable Settings Body (iOS Inset Grouped List Style) */}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-6">
           {/* 1-Click Reading Mode Presets */}
-          <section aria-labelledby="presets-heading">
+          <section
+            aria-labelledby="presets-heading"
+            className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 sm:p-5"
+          >
             <div className="flex items-center gap-2 mb-3">
               <Zap className="w-4 h-4 text-amber-400" />
               <h3
                 id="presets-heading"
-                className="text-sm font-semibold uppercase tracking-wider text-zinc-300"
+                className="text-xs font-semibold uppercase tracking-wider text-neutral-300"
               >
                 1-Click Reading Mode Presets
               </h3>
@@ -498,10 +506,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     onClick={() => handlePresetClick(preset.id)}
                     data-testid={`preset-btn-${preset.id}`}
-                    className={`flex flex-col items-start text-left rounded-xl border p-3.5 transition-all ${
+                    className={`min-h-[44px] min-w-[44px] flex flex-col items-start text-left rounded-2xl border p-3.5 transition-all active:scale-[0.99] ${
                       active
-                        ? 'border-red-500 bg-red-500/10 text-white shadow-sm'
-                        : 'border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900'
+                        ? 'border-red-500 bg-red-500/15 text-white shadow-sm'
+                        : 'border-neutral-800/60 bg-neutral-950/60 text-neutral-200 hover:border-neutral-700 hover:bg-neutral-900'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full mb-1">
@@ -514,7 +522,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
+                    <p className="text-xs text-neutral-400 leading-relaxed">
                       {preset.description}
                     </p>
                   </button>
@@ -526,13 +534,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Category 1: Playback & Pacing */}
           <section
             aria-labelledby="playback-heading"
-            className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-5 space-y-5"
+            className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-5 space-y-5"
           >
-            <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+            <div className="flex items-center gap-2 border-b border-neutral-800/60 pb-3">
               <Gauge className="w-4 h-4 text-red-400" />
               <h3
                 id="playback-heading"
-                className="text-sm font-semibold uppercase tracking-wider text-zinc-200"
+                className="text-xs font-semibold uppercase tracking-wider text-neutral-200"
               >
                 Playback & Pacing
               </h3>
@@ -544,7 +552,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-default-wpm"
-                    className="text-sm font-medium text-zinc-200"
+                    className="text-sm font-medium text-neutral-200"
                   >
                     Target Speed (WPM)
                   </label>
@@ -564,7 +572,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }
                   className="w-full accent-red-500 cursor-pointer"
                 />
-                <div className="flex items-center justify-between text-xs text-zinc-500">
+                <div className="flex items-center justify-between text-xs text-neutral-500">
                   <span>50 WPM</span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -574,7 +582,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           defaultWPM: settings.defaultWPM - settings.wpmStepSize,
                         })
                       }
-                      className="rounded bg-zinc-800 px-2 py-0.5 text-zinc-300 hover:bg-zinc-700"
+                      className="min-h-[44px] min-w-[44px] rounded-xl bg-neutral-800 px-3 py-1.5 text-neutral-200 hover:bg-neutral-700 active:scale-95 transition-all"
                     >
                       -{settings.wpmStepSize}
                     </button>
@@ -587,7 +595,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) =>
                         handlePatch({ defaultWPM: Number(e.target.value) })
                       }
-                      className="w-20 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-center text-xs text-zinc-100"
+                      className="min-h-[44px] w-20 rounded-xl border border-neutral-800/60 bg-neutral-950 px-2 py-1 text-center text-xs text-neutral-100"
                     />
                     <button
                       type="button"
@@ -596,7 +604,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           defaultWPM: settings.defaultWPM + settings.wpmStepSize,
                         })
                       }
-                      className="rounded bg-zinc-800 px-2 py-0.5 text-zinc-300 hover:bg-zinc-700"
+                      className="min-h-[44px] min-w-[44px] rounded-xl bg-neutral-800 px-3 py-1.5 text-neutral-200 hover:bg-neutral-700 active:scale-95 transition-all"
                     >
                       +{settings.wpmStepSize}
                     </button>
@@ -610,11 +618,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-wpm-step"
-                    className="text-sm font-medium text-zinc-200"
+                    className="text-sm font-medium text-neutral-200"
                   >
                     WPM Step Size
                   </label>
-                  <span className="text-xs font-mono text-zinc-400">
+                  <span className="text-xs font-mono text-neutral-400">
                     ±{settings.wpmStepSize} WPM
                   </span>
                 </div>
@@ -624,10 +632,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       key={stepVal}
                       type="button"
                       onClick={() => handlePatch({ wpmStepSize: stepVal })}
-                      className={`flex-1 rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] flex-1 rounded-xl border py-2 text-xs font-medium transition-colors ${
                         settings.wpmStepSize === stepVal
                           ? 'border-red-500 bg-red-500/15 text-white'
-                          : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700'
+                          : 'border-neutral-800/60 bg-neutral-950/70 text-neutral-400 hover:border-neutral-700'
                       }`}
                     >
                       {stepVal}
@@ -642,10 +650,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ wpmStepSize: Number(e.target.value) })
                     }
-                    className="w-20 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-center text-xs text-zinc-100"
+                    className="min-h-[44px] w-20 rounded-xl border border-neutral-800/60 bg-neutral-950 px-2.5 py-1.5 text-center text-xs text-neutral-100"
                   />
                 </div>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Increment applied when adjusting speed via hotkeys or stepper
                   buttons (5–250).
                 </p>
@@ -656,11 +664,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-punctuation-multiplier"
-                    className="text-sm font-medium text-zinc-200"
+                    className="text-sm font-medium text-neutral-200"
                   >
                     Punctuation Delay Multiplier
                   </label>
-                  <span className="text-sm font-mono font-semibold text-zinc-200">
+                  <span className="text-sm font-mono font-semibold text-neutral-200">
                     {settings.punctuationDelayMultiplier.toFixed(1)}x
                   </span>
                 </div>
@@ -678,7 +686,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }
                   className="w-full accent-red-500 cursor-pointer"
                 />
-                <div className="flex justify-between text-xs text-zinc-500">
+                <div className="flex justify-between text-xs text-neutral-500">
                   <span>0.5x (Minimal pause)</span>
                   <span>1.0x (Standard)</span>
                   <span>3.0x (Deep pause)</span>
@@ -691,11 +699,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div>
                     <label
                       htmlFor="setting-ramp-up-enabled"
-                      className="text-sm font-medium text-zinc-200 block"
+                      className="text-sm font-medium text-neutral-200 block"
                     >
                       Cold-Start Ramp-Up
                     </label>
-                    <span className="text-xs text-zinc-500">
+                    <span className="text-xs text-neutral-500">
                       Smoothly accelerate from 60% to 100% WPM on play
                     </span>
                   </div>
@@ -711,9 +719,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) =>
                         handlePatch({ rampUpWords: Number(e.target.value) })
                       }
-                      className="w-16 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-center text-xs text-zinc-100 disabled:opacity-40"
+                      className="min-h-[44px] w-16 rounded-xl border border-neutral-800/60 bg-neutral-950 px-2 py-1 text-center text-xs text-neutral-100 disabled:opacity-40"
                     />
-                    <span className="text-xs text-zinc-400">words</span>
+                    <span className="text-xs text-neutral-400">words</span>
                     <input
                       id="setting-ramp-up-enabled"
                       type="checkbox"
@@ -721,20 +729,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) =>
                         handlePatch({ rampUpEnabled: e.target.checked })
                       }
-                      className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                      className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-zinc-800/60">
+                <div className="flex items-center justify-between pt-2 border-t border-neutral-800/60">
                   <div>
                     <label
                       htmlFor="setting-long-word-delay"
-                      className="text-sm font-medium text-zinc-200 block"
+                      className="text-sm font-medium text-neutral-200 block"
                     >
                       Long-Word Micro-Delay
                     </label>
-                    <span className="text-xs text-zinc-500">
+                    <span className="text-xs text-neutral-500">
                       Add +10% dwell time per character over 8 letters
                     </span>
                   </div>
@@ -745,7 +753,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ longWordDelayEnabled: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                    className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                   />
                 </div>
               </div>
@@ -753,20 +761,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* Conversion Symbols & Pacing (* & .,) */}
             <div
-              className="pt-4 border-t border-zinc-800 space-y-4"
+              className="pt-4 border-t border-neutral-800/60 space-y-4"
               data-testid="settings-conversion-symbols"
             >
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <label
                     htmlFor="setting-use-conversion-symbols"
-                    className="text-sm font-medium text-zinc-200 block"
+                    className="text-sm font-medium text-neutral-200 block"
                   >
                     Use Conversion Symbols (<code className="text-red-400">*</code>{' '}
                     Headings &amp; <code className="text-red-400">.,</code> Long
                     Sentences)
                   </label>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-neutral-500">
                     Honor heading asterisks and extra period-commas for pacing (turn
                     off to read without conversion pauses or symbols)
                   </span>
@@ -778,22 +786,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) =>
                     handlePatch({ useConversionSymbols: e.target.checked })
                   }
-                  className="h-4 w-4 rounded accent-red-500 cursor-pointer shrink-0"
+                  className="h-5 w-5 rounded accent-red-500 cursor-pointer shrink-0"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Asterisk (*) Slowdown */}
-                <div className="space-y-2 rounded-lg border border-zinc-800/80 bg-zinc-950/50 p-3.5">
+                <div className="space-y-2 rounded-2xl border border-neutral-800/60 bg-neutral-950/60 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <label
                         htmlFor="setting-asterisk-slowdown-enabled"
-                        className="text-sm font-medium text-zinc-200 block"
+                        className="text-sm font-medium text-neutral-200 block"
                       >
                         Asterisk (<code className="text-red-400">*</code>) Slowdown
                       </label>
-                      <span className="text-xs text-zinc-500">
+                      <span className="text-xs text-neutral-500">
                         Extra dwell multiplier on heading tokens with{' '}
                         <code>*</code>
                       </span>
@@ -815,7 +823,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             asteriskSlowdownEnabled: e.target.checked,
                           })
                         }
-                        className="h-4 w-4 rounded accent-red-500 cursor-pointer disabled:opacity-40"
+                        className="h-5 w-5 rounded accent-red-500 cursor-pointer disabled:opacity-40"
                       />
                     </div>
                   </div>
@@ -855,10 +863,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           asteriskDelayMultiplier: Number(e.target.value),
                         })
                       }
-                      className="w-16 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-center text-xs text-zinc-100 disabled:opacity-40"
+                      className="min-h-[44px] w-16 rounded-xl border border-neutral-800/60 bg-neutral-900 px-2 py-1 text-center text-xs text-neutral-100 disabled:opacity-40"
                     />
                   </div>
-                  <div className="flex justify-between text-[11px] text-zinc-500">
+                  <div className="flex justify-between text-[11px] text-neutral-500">
                     <span>1.0x (None)</span>
                     <span>2.0x (Default)</span>
                     <span>5.0x (Long pause)</span>
@@ -866,17 +874,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Comma (, & .,) Slowdown */}
-                <div className="space-y-2 rounded-lg border border-zinc-800/80 bg-zinc-950/50 p-3.5">
+                <div className="space-y-2 rounded-2xl border border-neutral-800/60 bg-neutral-950/60 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <label
                         htmlFor="setting-comma-slowdown-enabled"
-                        className="text-sm font-medium text-zinc-200 block"
+                        className="text-sm font-medium text-neutral-200 block"
                       >
                         Comma (<code className="text-red-400">,</code> &amp;{' '}
                         <code className="text-red-400">.,</code>) Slowdown
                       </label>
-                      <span className="text-xs text-zinc-500">
+                      <span className="text-xs text-neutral-500">
                         Dwell multiplier for commas &amp; long-sentence extra commas
                       </span>
                     </div>
@@ -893,7 +901,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onChange={(e) =>
                           handlePatch({ commaSlowdownEnabled: e.target.checked })
                         }
-                        className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                        className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                       />
                     </div>
                   </div>
@@ -927,10 +935,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           commaDelayMultiplier: Number(e.target.value),
                         })
                       }
-                      className="w-16 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-center text-xs text-zinc-100 disabled:opacity-40"
+                      className="min-h-[44px] w-16 rounded-xl border border-neutral-800/60 bg-neutral-900 px-2 py-1 text-center text-xs text-neutral-100 disabled:opacity-40"
                     />
                   </div>
-                  <div className="flex justify-between text-[11px] text-zinc-500">
+                  <div className="flex justify-between text-[11px] text-neutral-500">
                     <span>1.0x (None)</span>
                     <span>1.6x (Default)</span>
                     <span>4.0x (Deep pause)</span>
@@ -943,13 +951,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Category 2: Typography & Display */}
           <section
             aria-labelledby="typography-heading"
-            className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-5 space-y-5"
+            className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-5 space-y-5"
           >
-            <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+            <div className="flex items-center gap-2 border-b border-neutral-800/60 pb-3">
               <Type className="w-4 h-4 text-red-400" />
               <h3
                 id="typography-heading"
-                className="text-sm font-semibold uppercase tracking-wider text-zinc-200"
+                className="text-xs font-semibold uppercase tracking-wider text-neutral-200"
               >
                 Typography & Display
               </h3>
@@ -957,7 +965,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* Font Family */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-zinc-200 block">
+              <label className="text-sm font-medium text-neutral-200 block">
                 Font Family
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -976,16 +984,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={() => handlePatch({ fontFamily: font })}
                       style={{ fontFamily: getFontFamilyCss(font) }}
-                      className={`rounded-xl border p-3 text-left transition-all ${
+                      className={`min-h-[44px] min-w-[44px] rounded-2xl border p-3 text-left transition-all active:scale-[0.99] ${
                         selected
                           ? 'border-red-500 bg-red-500/15 text-white'
-                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
+                          : 'border-neutral-800/60 bg-neutral-950/60 text-neutral-300 hover:border-neutral-700'
                       }`}
                     >
                       <div className="text-sm font-semibold truncate">
                         {font}
                       </div>
-                      <div className="text-xs text-zinc-400 mt-0.5">
+                      <div className="text-xs text-neutral-400 mt-0.5">
                         Aa Bb Cc 123
                       </div>
                     </button>
@@ -1000,11 +1008,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-font-size"
-                    className="text-sm font-medium text-zinc-200"
+                    className="text-sm font-medium text-neutral-200"
                   >
                     Stage Font Size
                   </label>
-                  <span className="text-sm font-mono font-semibold text-zinc-200">
+                  <span className="text-sm font-mono font-semibold text-neutral-200">
                     {settings.fontSizePx}px
                   </span>
                 </div>
@@ -1020,7 +1028,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }
                   className="w-full accent-red-500 cursor-pointer"
                 />
-                <div className="flex justify-between text-xs text-zinc-500">
+                <div className="flex justify-between text-xs text-neutral-500">
                   <span>24px (Compact)</span>
                   <span>48px (Standard)</span>
                   <span>96px (Theatre XL)</span>
@@ -1029,7 +1037,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Font Weight */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-zinc-200 block">
+                <label className="text-sm font-medium text-neutral-200 block">
                   Font Weight
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -1044,10 +1052,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       key={item.weight}
                       type="button"
                       onClick={() => handlePatch({ fontWeight: item.weight })}
-                      className={`rounded-lg border py-2 px-3 text-xs transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] rounded-xl border py-2 px-3 text-xs transition-colors ${
                         settings.fontWeight === item.weight
                           ? 'border-red-500 bg-red-500/15 text-white font-semibold'
-                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
+                          : 'border-neutral-800/60 bg-neutral-950/60 text-neutral-300 hover:border-neutral-700'
                       }`}
                     >
                       {item.label}
@@ -1061,13 +1069,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Category 3: Comprehension & Guides */}
           <section
             aria-labelledby="comprehension-heading"
-            className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-5 space-y-5"
+            className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-5 space-y-5"
           >
-            <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+            <div className="flex items-center gap-2 border-b border-neutral-800/60 pb-3">
               <Eye className="w-4 h-4 text-red-400" />
               <h3
                 id="comprehension-heading"
-                className="text-sm font-semibold uppercase tracking-wider text-zinc-200"
+                className="text-xs font-semibold uppercase tracking-wider text-neutral-200"
               >
                 Comprehension & Guides
               </h3>
@@ -1080,11 +1088,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div>
                     <label
                       htmlFor="setting-orp-highlight"
-                      className="text-sm font-medium text-zinc-200 block"
+                      className="text-sm font-medium text-neutral-200 block"
                     >
                       ORP Focal Character Highlight
                     </label>
-                    <span className="text-xs text-zinc-500">
+                    <span className="text-xs text-neutral-500">
                       Accentuate the Optimal Recognition Point pivot letter
                     </span>
                   </div>
@@ -1095,11 +1103,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ orpHighlightEnabled: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                    className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                   />
                 </div>
 
-                <div className="flex items-center gap-2.5 pt-1">
+                <div className="flex items-center gap-2.5 pt-1 flex-wrap">
                   <input
                     type="color"
                     aria-label="ORP Accent Color Picker"
@@ -1107,7 +1115,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ orpAccentColor: e.target.value })
                     }
-                    className="h-8 w-10 rounded border border-zinc-700 bg-zinc-900 cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] h-11 w-11 rounded-xl border border-neutral-800/60 bg-neutral-900 cursor-pointer p-1"
                   />
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {ORP_ACCENT_SWATCHES.map((swatch) => (
@@ -1119,14 +1127,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={() =>
                           handlePatch({ orpAccentColor: swatch.color })
                         }
-                        className={`h-6 w-6 rounded-full border transition-transform ${
-                          settings.orpAccentColor.toLowerCase() ===
-                          swatch.color.toLowerCase()
-                            ? 'scale-110 border-white ring-2 ring-white/30'
-                            : 'border-zinc-700 hover:scale-105'
-                        }`}
-                        style={{ backgroundColor: swatch.color }}
-                      />
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-neutral-800/60 bg-neutral-950/60 hover:bg-neutral-800/60 transition-all"
+                      >
+                        <span
+                          className={`h-6 w-6 rounded-full border transition-transform ${
+                            settings.orpAccentColor.toLowerCase() ===
+                            swatch.color.toLowerCase()
+                              ? 'scale-110 border-white ring-2 ring-white/30'
+                              : 'border-neutral-700'
+                          }`}
+                          style={{ backgroundColor: swatch.color }}
+                        />
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -1134,7 +1146,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Reticle Guide Style */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-zinc-200 block">
+                <label className="text-sm font-medium text-neutral-200 block">
                   Reticle Guide Style
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1146,14 +1158,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() =>
                         handlePatch({ reticleGuideStyle: reticle.id })
                       }
-                      className={`text-left rounded-lg border py-2 px-3 transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] text-left rounded-xl border py-2.5 px-3 transition-colors ${
                         settings.reticleGuideStyle === reticle.id
                           ? 'border-red-500 bg-red-500/15 text-white'
-                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
+                          : 'border-neutral-800/60 bg-neutral-950/60 text-neutral-300 hover:border-neutral-700'
                       }`}
                     >
                       <div className="text-xs font-semibold">{reticle.label}</div>
-                      <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                      <div className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
                         {reticle.description}
                       </div>
                     </button>
@@ -1166,11 +1178,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-guide-opacity"
-                    className="text-sm font-medium text-zinc-200"
+                    className="text-sm font-medium text-neutral-200"
                   >
                     Reticle & Line Opacity
                   </label>
-                  <span className="text-xs font-mono text-zinc-300 bg-zinc-800 px-2 py-0.5 rounded">
+                  <span className="text-xs font-mono text-neutral-300 bg-neutral-800 px-2 py-0.5 rounded-lg">
                     {Math.round(settings.guideOpacity * 100)}%
                   </span>
                 </div>
@@ -1186,7 +1198,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }
                   className="w-full accent-red-500 cursor-pointer"
                 />
-                <div className="flex justify-between text-[11px] text-zinc-500">
+                <div className="flex justify-between text-[11px] text-neutral-500">
                   <span>10% Subtle</span>
                   <span>45% Balanced</span>
                   <span>100% Crisp</span>
@@ -1194,12 +1206,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Centralization Lines & Visual Efficiency Tools */}
-              <div className="space-y-2.5 pt-2 border-t border-zinc-800/80">
+              <div className="space-y-2.5 pt-2 border-t border-neutral-800/60">
                 <div>
-                  <span className="text-sm font-medium text-zinc-200 block">
+                  <span className="text-sm font-medium text-neutral-200 block">
                     Centralization Lines & Visual Efficiency Tools
                   </span>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-neutral-500">
                     Toggle optical guides and distraction filters independently
                   </span>
                 </div>
@@ -1210,17 +1222,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <label
                         key={tool.key}
                         htmlFor={`setting-${tool.key}`}
-                        className={`flex items-start justify-between gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                        className={`min-h-[44px] flex items-start justify-between gap-3 rounded-2xl border p-3 cursor-pointer transition-colors ${
                           checked
                             ? 'border-red-500/70 bg-red-500/10'
-                            : 'border-zinc-800 bg-zinc-900/80 hover:border-zinc-700'
+                            : 'border-neutral-800/60 bg-neutral-950/60 hover:border-neutral-700'
                         }`}
                       >
                         <div>
-                          <span className="text-xs font-semibold text-zinc-200 block">
+                          <span className="text-xs font-semibold text-neutral-200 block">
                             {tool.label}
                           </span>
-                          <span className="text-[11px] text-zinc-400 leading-snug block mt-0.5">
+                          <span className="text-[11px] text-neutral-400 leading-snug block mt-0.5">
                             {tool.description}
                           </span>
                         </div>
@@ -1232,7 +1244,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onChange={(e) =>
                             handlePatch({ [tool.key]: e.target.checked })
                           }
-                          className="mt-0.5 h-4 w-4 rounded accent-red-500 cursor-pointer shrink-0"
+                          className="mt-0.5 h-5 w-5 rounded accent-red-500 cursor-pointer shrink-0"
                         />
                       </label>
                     );
@@ -1245,11 +1257,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <label
                     htmlFor="setting-bionic-mode"
-                    className="text-sm font-medium text-zinc-200 block"
+                    className="text-sm font-medium text-neutral-200 block"
                   >
                     Bionic Reading Mode
                   </label>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-neutral-500">
                     Bold the leading 40% of word stems for lexical anchoring
                   </span>
                 </div>
@@ -1260,13 +1272,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) =>
                     handlePatch({ bionicModeEnabled: e.target.checked })
                   }
-                  className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                  className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                 />
               </div>
 
               {/* Multi-word Chunk Size */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-zinc-200 block">
+                <label className="text-sm font-medium text-neutral-200 block">
                   Multi-Word Chunk Size
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -1275,10 +1287,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       key={size}
                       type="button"
                       onClick={() => handlePatch({ chunkSize: size })}
-                      className={`rounded-lg border py-2 px-3 text-xs font-medium transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] rounded-xl border py-2 px-3 text-xs font-medium transition-colors ${
                         settings.chunkSize === size
                           ? 'border-red-500 bg-red-500/15 text-white'
-                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
+                          : 'border-neutral-800/60 bg-neutral-950/60 text-neutral-300 hover:border-neutral-700'
                       }`}
                     >
                       {size} {size === 1 ? 'Word' : 'Words'}
@@ -1288,16 +1300,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Post-Reading Retention Quiz Settings */}
-              <div className="space-y-4 pt-3 border-t border-zinc-800/80">
+              <div className="space-y-4 pt-3 border-t border-neutral-800/60">
                 <div className="flex items-center justify-between">
                   <div>
                     <label
                       htmlFor="setting-auto-quiz-finish"
-                      className="text-sm font-medium text-zinc-200 block"
+                      className="text-sm font-medium text-neutral-200 block"
                     >
                       Auto-Launch Retention Quiz on Finish
                     </label>
-                    <span className="text-xs text-zinc-500">
+                    <span className="text-xs text-neutral-500">
                       Automatically ask retention questions after finishing a document and log score to Analytics
                     </span>
                   </div>
@@ -1309,12 +1321,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ autoPromptQuizOnFinish: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                    className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-zinc-200 block">
+                  <label className="text-sm font-medium text-neutral-200 block">
                     Questions per Retention Quiz
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -1323,10 +1335,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         key={count}
                         type="button"
                         onClick={() => handlePatch({ quizQuestionCount: count })}
-                        className={`rounded-lg border py-2 px-3 text-xs font-medium transition-colors ${
+                        className={`min-h-[44px] min-w-[44px] rounded-xl border py-2 px-3 text-xs font-medium transition-colors ${
                           settings.quizQuestionCount === count
                             ? 'border-red-500 bg-red-500/15 text-white'
-                            : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'
+                            : 'border-neutral-800/60 bg-neutral-950/60 text-neutral-300 hover:border-neutral-700'
                         }`}
                       >
                         {count} Qs
@@ -1341,13 +1353,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Category 4: Theme & Interface */}
           <section
             aria-labelledby="theme-heading"
-            className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-5 space-y-5"
+            className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-5 space-y-5"
           >
-            <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+            <div className="flex items-center gap-2 border-b border-neutral-800/60 pb-3">
               <Layout className="w-4 h-4 text-red-400" />
               <h3
                 id="theme-heading"
-                className="text-sm font-semibold uppercase tracking-wider text-zinc-200"
+                className="text-xs font-semibold uppercase tracking-wider text-neutral-200"
               >
                 Theme & Interface
               </h3>
@@ -1367,10 +1379,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       })
                     }
                     data-testid={`theme-card-${theme.id}`}
-                    className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all ${
+                    className={`min-h-[44px] min-w-[44px] flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99] ${
                       isSelected
                         ? 'border-red-500 bg-red-500/10 ring-1 ring-red-500/40'
-                        : 'border-zinc-800 bg-zinc-900/80 hover:border-zinc-700'
+                        : 'border-neutral-800/60 bg-neutral-950/60 hover:border-neutral-700'
                     }`}
                   >
                     <div>
@@ -1379,16 +1391,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {theme.name}
                         </span>
                         <span
-                          className="h-4 w-4 rounded-full border border-zinc-600"
+                          className="h-4 w-4 rounded-full border border-neutral-600"
                           style={{ backgroundColor: theme.bgHex }}
                         />
                       </div>
-                      <p className="text-xs text-zinc-400 mb-3">
+                      <p className="text-xs text-neutral-400 mb-3">
                         {theme.description}
                       </p>
                     </div>
                     <div
-                      className="w-full rounded-lg px-2.5 py-1.5 text-center text-xs font-semibold border border-zinc-700/50"
+                      className="w-full rounded-xl px-2.5 py-1.5 text-center text-xs font-semibold border border-neutral-700/50"
                       style={{
                         backgroundColor: theme.bgHex,
                         color: theme.textHex,
@@ -1407,7 +1419,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-auto-hide"
-                    className="text-sm text-zinc-200"
+                    className="text-sm text-neutral-200"
                   >
                     Auto-Hide Theatre Controls (after 2s idle)
                   </label>
@@ -1418,14 +1430,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ autoHideControls: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                    className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                   />
                 </div>
 
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-show-progress"
-                    className="text-sm text-zinc-200"
+                    className="text-sm text-neutral-200"
                   >
                     Show Bottom Progress Bar
                   </label>
@@ -1436,14 +1448,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ showProgressBar: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                    className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                   />
                 </div>
 
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-show-telemetry"
-                    className="text-sm text-zinc-200"
+                    className="text-sm text-neutral-200"
                   >
                     Show Live Telemetry HUD
                   </label>
@@ -1454,7 +1466,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ showTelemetryHUD: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-red-500 cursor-pointer"
+                    className="h-5 w-5 rounded accent-red-500 cursor-pointer"
                   />
                 </div>
               </div>
@@ -1464,7 +1476,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-daily-words"
-                    className="text-sm text-zinc-200"
+                    className="text-sm text-neutral-200"
                   >
                     Daily Word Goal
                   </label>
@@ -1478,14 +1490,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ dailyGoalWords: Number(e.target.value) })
                     }
-                    className="w-28 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-right text-xs text-zinc-100"
+                    className="min-h-[44px] w-28 rounded-xl border border-neutral-800/60 bg-neutral-950 px-2.5 py-1.5 text-right text-xs text-neutral-100"
                   />
                 </div>
 
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="setting-daily-minutes"
-                    className="text-sm text-zinc-200"
+                    className="text-sm text-neutral-200"
                   >
                     Daily Active Minutes Goal
                   </label>
@@ -1499,7 +1511,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       handlePatch({ dailyGoalMinutes: Number(e.target.value) })
                     }
-                    className="w-28 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-right text-xs text-zinc-100"
+                    className="min-h-[44px] w-28 rounded-xl border border-neutral-800/60 bg-neutral-950 px-2.5 py-1.5 text-right text-xs text-neutral-100"
                   />
                 </div>
               </div>
@@ -1507,15 +1519,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </section>
         </div>
 
-        {/* Modal Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-zinc-800 bg-zinc-900/70">
-          <span className="text-xs text-zinc-400">
+        {/* Sheet Footer */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-t border-neutral-800/60 bg-neutral-900/80 shrink-0">
+          <span className="text-xs text-neutral-400">
             All changes are applied and persisted automatically
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-red-600 hover:bg-red-500 px-5 py-1.5 text-xs font-semibold text-white transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-red-600 hover:bg-red-500 active:scale-95 px-6 py-2 text-xs font-semibold text-white transition-all shadow-sm"
           >
             Done
           </button>

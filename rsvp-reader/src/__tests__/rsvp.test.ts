@@ -1,4 +1,20 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { App } from '../App';
+import {
+  LibraryDashboard,
+  ReaderStage,
+  ThemeProvider,
+  TransportBar,
+} from '../components';
+import { SettingsModal } from '../settings/SettingsModal';
+import { ContextDrawer } from '../ergonomics/ContextDrawer';
+import { ShortcutCheatsheetModal } from '../hotkeys/ShortcutCheatsheetModal';
+import { RawTextModal, FileDropzoneCard, QuickPasteButton } from '../ingestion/IngestionModals';
+import { RetentionQuizModal } from '../quiz/RetentionQuizModal';
+import { AnalyticsDashboard } from '../analytics/AnalyticsDashboard';
+import { TextConversionsView } from '../conversions/TextConversionsView';
 import {
   calculateOrpIndex,
   splitTokenByOrp,
@@ -929,3 +945,251 @@ describe('9. Post-Reading Retention Quiz & Analytics Auto-Logging', () => {
     expect(loadSettings().quizQuestionCount).toBe(5);
   });
 });
+
+describe('10. iOS HIG Native UI & Ergonomics Render Verification', () => {
+  const noopControls = {
+    play: () => {},
+    pause: () => {},
+    togglePlay: () => {},
+    stop: () => {},
+    restart: () => {},
+    seekToIndex: () => {},
+    seekByProgress: () => {},
+    stepForward: () => {},
+    stepBackward: () => {},
+    skipSentenceForward: () => {},
+    skipSentenceBackward: () => {},
+    skipParagraphForward: () => {},
+    skipParagraphBackward: () => {},
+    setWPM: () => {},
+    adjustWPM: () => {},
+  };
+
+  it('renders App shell with safe-area insets, glassmorphic top nav, bottom thumb tab bar, and 44x44pt targets', () => {
+    const html = renderToStaticMarkup(React.createElement(App));
+    expect(html).toContain('pt-[env(safe-area-inset-top)]');
+    expect(html).toContain('pb-[env(safe-area-inset-bottom)]');
+    expect(html).toContain('pl-[env(safe-area-inset-left)]');
+    expect(html).toContain('pr-[env(safe-area-inset-right)]');
+    expect(html).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(html).toContain('border-neutral-800/60');
+    expect(html).toContain('min-h-[44px] min-w-[44px]');
+    expect(html).toContain('data-testid="ios-bottom-tab-bar"');
+  });
+
+  it('renders ReaderStage and TransportBar with iOS glassmorphic surfaces, 3-column ORP lock, and bottom thumb-zone transport triggers', () => {
+    const sampleDoc = BUILT_IN_SAMPLE_DOCUMENTS[0];
+    const payload = tokenizeDocument(sampleDoc);
+    const displayChunk = buildDisplayChunk(payload.tokens, 0, 1);
+
+    const telemetry = {
+      state: 'PAUSED' as const,
+      currentWordIndex: 0,
+      totalWords: payload.totalWords,
+      progressPercentage: 0,
+      currentWPM: 350,
+      effectiveInstantWPM: 350,
+      estimatedTimeRemainingMs: 60000,
+      elapsedSessionTimeMs: 5000,
+      activeToken: payload.tokens[0],
+      activeChunk: displayChunk,
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(ThemeProvider, {
+        activeTheme: DEFAULT_RSVP_SETTINGS.activeTheme,
+        orpAccentColor: DEFAULT_RSVP_SETTINGS.orpAccentColor,
+        onThemeChange: () => {},
+        children: React.createElement(
+          'div',
+          null,
+          React.createElement(ReaderStage, {
+            telemetry,
+            controls: noopControls,
+            settings: DEFAULT_RSVP_SETTINGS,
+            tokens: payload.tokens,
+            documentTitle: sampleDoc.title,
+          }),
+          React.createElement(TransportBar, {
+            telemetry,
+            controls: noopControls,
+            settings: DEFAULT_RSVP_SETTINGS,
+            isBookmarked: false,
+            onToggleBookmark: () => {},
+            contextDrawerOpen: false,
+            onToggleContextDrawer: () => {},
+            isFullscreen: false,
+            onToggleFullscreen: () => {},
+          })
+        ),
+      })
+    );
+
+    expect(html).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(html).toContain('border-neutral-800/60');
+    expect(html).toContain('rounded-t-3xl');
+    expect(html).toContain('min-h-[44px] min-w-[44px]');
+    expect(html).toContain('min-h-[52px] min-w-[52px]');
+    expect(html).toContain('data-testid="orp-word-grid"');
+    expect(html).toContain('data-testid="play-pause-button"');
+  });
+
+  it('renders all iOS bottom slide-up sheets with drag handle pills (w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2), glassmorphism, and 44x44pt controls', () => {
+    const sampleDoc = BUILT_IN_SAMPLE_DOCUMENTS[0];
+    const payload = tokenizeDocument(sampleDoc);
+
+    const settingsHtml = renderToStaticMarkup(
+      React.createElement(SettingsModal, {
+        isOpen: true,
+        onClose: () => {},
+        settings: DEFAULT_RSVP_SETTINGS,
+        onUpdateSettings: () => {},
+        onResetDefaults: () => {},
+        onApplyPreset: () => {},
+      })
+    );
+    expect(settingsHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(settingsHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(settingsHtml).toContain('border-neutral-800/60');
+    expect(settingsHtml).toContain('min-h-[44px] min-w-[44px]');
+
+    const contextHtml = renderToStaticMarkup(
+      React.createElement(ContextDrawer, {
+        tokens: payload.tokens,
+        currentWordIndex: 5,
+        settings: DEFAULT_RSVP_SETTINGS,
+        bionicModeEnabled: false,
+        isOpen: true,
+        onClose: () => {},
+        seekToIndex: () => {},
+        documentTitle: sampleDoc.title,
+      })
+    );
+    expect(contextHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(contextHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(contextHtml).toContain('border-neutral-800/60');
+    expect(contextHtml).toContain('min-h-[44px] min-w-[44px]');
+
+    const shortcutsHtml = renderToStaticMarkup(
+      React.createElement(ShortcutCheatsheetModal, {
+        isOpen: true,
+        onClose: () => {},
+      })
+    );
+    expect(shortcutsHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(shortcutsHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(shortcutsHtml).toContain('border-neutral-800/60');
+    expect(shortcutsHtml).toContain('min-h-[44px] min-w-[44px]');
+
+    const rawModalHtml = renderToStaticMarkup(
+      React.createElement(RawTextModal, {
+        isOpen: true,
+        onClose: () => {},
+        onDocumentIngested: () => {},
+      })
+    );
+    expect(rawModalHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(rawModalHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(rawModalHtml).toContain('border-neutral-800/60');
+    expect(rawModalHtml).toContain('min-h-[44px] min-w-[44px]');
+
+    const quizModalHtml = renderToStaticMarkup(
+      React.createElement(RetentionQuizModal, {
+        isOpen: true,
+        onClose: () => {},
+        document: sampleDoc,
+        settings: DEFAULT_RSVP_SETTINGS,
+        readingWPM: 400,
+        effectiveWPM: 380,
+        onCompleteQuiz: () => {},
+      })
+    );
+    expect(quizModalHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(quizModalHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(quizModalHtml).toContain('border-neutral-800/60');
+    expect(quizModalHtml).toContain('min-h-[44px] min-w-[44px]');
+  });
+
+  it('renders LibraryDashboard, AnalyticsDashboard, TextConversionsView, FileDropzoneCard, and QuickPasteButton with iOS Inset Grouped cards and 44x44pt touch targets', () => {
+    const sampleSession = {
+      sessionId: 'sess-ios-1',
+      documentId: BUILT_IN_SAMPLE_DOCUMENTS[0].id,
+      documentTitle: BUILT_IN_SAMPLE_DOCUMENTS[0].title,
+      startTime: Date.now() - 60000,
+      endTime: Date.now(),
+      activeDurationMs: 60000,
+      wordsRead: 400,
+      forwardWords: 380,
+      rewoundWords: 20,
+      averageTargetWPM: 420,
+      effectiveWPM: 400,
+      peakWPM: 450,
+      comprehensionStabilityScore: 95,
+    };
+
+    const libraryHtml = renderToStaticMarkup(
+      React.createElement(LibraryDashboard, {
+        documents: BUILT_IN_SAMPLE_DOCUMENTS,
+        activeDocumentId: BUILT_IN_SAMPLE_DOCUMENTS[0].id,
+        progressMap: {},
+        bookmarks: [],
+        recentSessions: [sampleSession],
+        settings: DEFAULT_RSVP_SETTINGS,
+        onSelectDocument: () => {},
+        onDeleteDocument: () => {},
+        onRemoveBookmark: () => {},
+        onOpenRawTextModal: () => {},
+        onQuickPaste: () => {},
+        onExportBackup: () => {},
+        onImportBackup: async () => {},
+        ingestionSlot: React.createElement(FileDropzoneCard, {
+          onDocumentIngested: () => {},
+          compact: true,
+        }),
+      })
+    );
+    expect(libraryHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(libraryHtml).toContain('border-neutral-800/60');
+    expect(libraryHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(libraryHtml).toContain('min-h-[44px] min-w-[44px]');
+
+    const analyticsHtml = renderToStaticMarkup(
+      React.createElement(AnalyticsDashboard, {
+        sessions: [sampleSession],
+        quizResults: [],
+        documents: BUILT_IN_SAMPLE_DOCUMENTS,
+        progressMap: {},
+        settings: DEFAULT_RSVP_SETTINGS,
+      })
+    );
+    expect(analyticsHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(analyticsHtml).toContain('border-neutral-800/60');
+    expect(analyticsHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(analyticsHtml).toContain('min-h-[44px] min-w-[44px]');
+
+    const conversionsHtml = renderToStaticMarkup(
+      React.createElement(TextConversionsView, {
+        documents: BUILT_IN_SAMPLE_DOCUMENTS,
+        activeDocumentId: BUILT_IN_SAMPLE_DOCUMENTS[0].id,
+        settings: DEFAULT_RSVP_SETTINGS,
+        onUpdateSettings: () => {},
+        onApplyToDocument: async () => {},
+        onSaveAsNewDocument: async () => {},
+        onBatchConvertDocuments: async () => 0,
+      })
+    );
+    expect(conversionsHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(conversionsHtml).toContain('border-neutral-800/60');
+    expect(conversionsHtml).toContain('w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2');
+    expect(conversionsHtml).toContain('min-h-[44px] min-w-[44px]');
+
+    const quickPasteHtml = renderToStaticMarkup(
+      React.createElement(QuickPasteButton, {
+        onDocumentIngested: () => {},
+      })
+    );
+    expect(quickPasteHtml).toContain('backdrop-blur-md bg-neutral-900/80');
+    expect(quickPasteHtml).toContain('min-h-[44px] min-w-[44px]');
+  });
+});
+

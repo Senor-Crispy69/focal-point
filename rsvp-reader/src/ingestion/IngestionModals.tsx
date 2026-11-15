@@ -137,7 +137,7 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`relative rounded-xl border-2 border-dashed transition-all cursor-pointer select-none ${
+        className={`relative rounded-3xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 transition-all cursor-pointer select-none min-h-[44px] min-w-[44px] shadow-lg ${
           compact ? 'p-4' : 'p-6 sm:p-8'
         }`}
         style={{
@@ -145,10 +145,8 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
             ? 'var(--orp-accent, #FF3B30)'
             : ingestionState === 'ERROR'
               ? '#EF4444'
-              : 'var(--border-color, #27272A)',
-          backgroundColor: isDragging
-            ? 'rgba(255, 59, 48, 0.08)'
-            : 'var(--bg-surface, #121212)',
+              : undefined,
+          backgroundColor: isDragging ? 'rgba(255, 59, 48, 0.10)' : undefined,
           color: 'var(--text-primary, #E5E5E5)',
         }}
       >
@@ -168,12 +166,9 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
                 className="w-8 h-8 animate-spin"
                 style={{ color: 'var(--orp-accent, #FF3B30)' }}
               />
-              <div className="space-y-1 w-full max-w-md">
+              <div className="space-y-1.5 w-full max-w-md">
                 <p className="text-sm font-medium">{statusText || 'Parsing document...'}</p>
-                <div
-                  className="w-full h-2 rounded-full overflow-hidden"
-                  style={{ backgroundColor: 'var(--bg-elevated, #27272A)' }}
-                >
+                <div className="w-full h-2 rounded-full overflow-hidden bg-neutral-800/80 border border-neutral-800/60">
                   <div
                     className="h-full transition-all duration-200 rounded-full"
                     style={{
@@ -192,10 +187,7 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
             </>
           ) : (
             <>
-              <div
-                className="w-11 h-11 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: 'var(--bg-elevated, #1F1F23)' }}
-              >
+              <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-neutral-800/80 border border-neutral-800/60 shadow-inner">
                 <FileUp
                   className="w-5 h-5"
                   style={{ color: 'var(--orp-accent, #FF3B30)' }}
@@ -203,10 +195,10 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
               </div>
 
               <div className="space-y-1">
-                <p className="text-sm font-semibold">
+                <p className="text-sm font-semibold tracking-tight">
                   Drop a book or article here, or{' '}
                   <span
-                    className="underline"
+                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2 underline font-semibold"
                     style={{ color: 'var(--orp-accent, #FF3B30)' }}
                   >
                     browse files
@@ -222,7 +214,7 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
               </div>
 
               {ingestionState === 'READY' && lastUploadedTitle && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Loaded: {lastUploadedTitle}</span>
                 </div>
@@ -235,10 +227,10 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
       {errorMessage && (
         <div
           role="alert"
-          className="mt-3 p-3.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-300 flex items-start justify-between gap-3 text-xs"
+          className="mt-3 p-3.5 rounded-2xl border border-red-500/40 backdrop-blur-md bg-neutral-900/80 text-red-300 flex items-center justify-between gap-3 text-xs"
           data-testid="ingestion-error-alert"
         >
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-semibold block text-red-200">Upload Error</span>
@@ -251,10 +243,10 @@ export const FileDropzoneCard: React.FC<FileDropzoneCardProps> = ({
               setErrorMessage(null);
               setIngestionState('IDLE');
             }}
-            className="p-1 rounded hover:bg-red-500/20 text-red-300"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-xl hover:bg-red-500/20 text-red-300 transition-colors"
             aria-label="Dismiss error"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -340,22 +332,20 @@ export const QuickPasteButton: React.FC<QuickPasteButtonProps> = ({
         type="button"
         onClick={handleQuickPaste}
         disabled={isReadingClipboard}
-        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors ${className}`}
+        className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all hover:bg-neutral-800/80 active:scale-95 ${className}`}
         style={{
-          borderColor: 'var(--border-color, #27272A)',
-          backgroundColor: 'var(--bg-elevated, #1F1F23)',
           color: 'var(--text-primary, #E5E5E5)',
         }}
         data-testid="quick-paste-button"
       >
         {isReadingClipboard ? (
           <Loader2
-            className="w-3.5 h-3.5 animate-spin"
+            className="w-4 h-4 animate-spin"
             style={{ color: 'var(--orp-accent, #FF3B30)' }}
           />
         ) : (
           <ClipboardPaste
-            className="w-3.5 h-3.5"
+            className="w-4 h-4"
             style={{ color: 'var(--orp-accent, #FF3B30)' }}
           />
         )}
@@ -457,38 +447,38 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="raw-text-modal-title"
       data-testid="raw-text-modal"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-2xl mx-auto rounded-t-3xl border-t border-x border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
         style={{
-          backgroundColor: 'var(--bg-surface, #141414)',
-          borderColor: 'var(--border-color, #27272A)',
           color: 'var(--text-primary, #E5E5E5)',
         }}
       >
-        {/* Modal Header */}
-        <div
-          className="px-6 py-4 border-b flex items-center justify-between"
-          style={{ borderColor: 'var(--border-color, #27272A)' }}
-        >
+        {/* Mandatory iOS Drag Handle Pill */}
+        <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
+
+        {/* Sheet Header */}
+        <div className="px-6 py-3.5 border-b border-neutral-800/60 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <FileText
-              className="w-5 h-5"
-              style={{ color: 'var(--orp-accent, #FF3B30)' }}
-            />
-            <h2 id="raw-text-modal-title" className="text-base font-bold">
+            <div className="w-9 h-9 rounded-2xl bg-neutral-800/80 border border-neutral-800/60 flex items-center justify-center shrink-0">
+              <FileText
+                className="w-4 h-4"
+                style={{ color: 'var(--orp-accent, #FF3B30)' }}
+              />
+            </div>
+            <h2 id="raw-text-modal-title" className="text-base font-bold tracking-tight">
               Paste or Edit Text for Speed Reading
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg opacity-70 hover:opacity-100 transition-opacity"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-neutral-800/70 hover:bg-neutral-700/80 border border-neutral-800/60 opacity-80 hover:opacity-100 transition-all"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -497,7 +487,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleStartReading} className="p-6 space-y-4 overflow-y-auto flex-1">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl border border-neutral-800/60 bg-neutral-950/40">
             <div className="sm:col-span-2 space-y-1.5">
               <label
                 htmlFor="rsvp-custom-title"
@@ -512,10 +502,8 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Q3 Research Paper or Chapter 4 Notes"
-                className="w-full px-3.5 py-2 rounded-lg border text-sm focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border border-neutral-800/60 bg-neutral-900/90 text-sm focus:outline-none"
                 style={{
-                  backgroundColor: 'var(--bg-elevated, #1F1F23)',
-                  borderColor: 'var(--border-color, #27272A)',
                   color: 'var(--text-primary, #E5E5E5)',
                 }}
               />
@@ -533,10 +521,8 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
                 id="rsvp-source-format"
                 value={sourceFormat}
                 onChange={(e) => setSourceFormat(e.target.value as DocumentSourceType)}
-                className="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none"
+                className="w-full min-h-[44px] px-3 py-2.5 rounded-2xl border border-neutral-800/60 bg-neutral-900/90 text-sm focus:outline-none"
                 style={{
-                  backgroundColor: 'var(--bg-elevated, #1F1F23)',
-                  borderColor: 'var(--border-color, #27272A)',
                   color: 'var(--text-primary, #E5E5E5)',
                 }}
               >
@@ -546,7 +532,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2 p-4 rounded-2xl border border-neutral-800/60 bg-neutral-950/40">
             <div className="flex items-center justify-between">
               <label
                 htmlFor="rsvp-raw-textarea"
@@ -566,7 +552,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
 
             <textarea
               id="rsvp-raw-textarea"
-              rows={10}
+              rows={9}
               value={rawText}
               onChange={(e) => {
                 setRawText(e.target.value);
@@ -574,10 +560,8 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
                 if (conversionNote) setConversionNote(null);
               }}
               placeholder="Paste any article, essay, book chapter, or Markdown notes here..."
-              className="w-full p-3.5 rounded-xl border text-sm leading-relaxed font-sans resize-y focus:outline-none"
+              className="w-full p-3.5 rounded-2xl border border-neutral-800/60 bg-neutral-900/90 text-sm leading-relaxed font-sans resize-y focus:outline-none"
               style={{
-                backgroundColor: 'var(--bg-elevated, #1F1F23)',
-                borderColor: 'var(--border-color, #27272A)',
                 color: 'var(--text-primary, #E5E5E5)',
               }}
               data-testid="raw-text-textarea"
@@ -587,16 +571,14 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
               <button
                 type="button"
                 onClick={handleConvertInsideModal}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 hover:bg-neutral-800/80 active:scale-95 transition-all"
                 style={{
-                  borderColor: 'var(--border-color, #27272A)',
-                  backgroundColor: 'var(--bg-elevated, #1F1F23)',
                   color: 'var(--text-primary, #E5E5E5)',
                 }}
                 data-testid="raw-text-convert-btn"
               >
                 <Wand2
-                  className="w-3.5 h-3.5"
+                  className="w-4 h-4"
                   style={{ color: 'var(--orp-accent, #FF3B30)' }}
                 />
                 Convert Text (* Headings &amp; ., Long Sentences)
@@ -615,7 +597,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 text-xs flex items-center gap-2"
+              className="p-3.5 rounded-2xl border border-red-500/40 bg-red-500/10 text-red-300 text-xs flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
               <span>{errorMsg}</span>
@@ -623,26 +605,21 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
           )}
 
           {/* Footer Buttons */}
-          <div
-            className="pt-3 border-t flex items-center justify-between gap-3"
-            style={{ borderColor: 'var(--border-color, #27272A)' }}
-          >
+          <div className="pt-3 border-t border-neutral-800/60 flex items-center justify-between gap-3">
             <span
-              className="text-xs hidden sm:inline-flex items-center gap-1"
+              className="text-xs hidden sm:inline-flex items-center gap-1.5"
               style={{ color: 'var(--text-muted, #9CA3AF)' }}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Line-break hyphens & smart quotes are normalized automatically
+              Line-break hyphens &amp; smart quotes are normalized automatically
             </span>
 
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex items-center gap-2.5 ml-auto">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-lg text-xs font-medium border transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 hover:bg-neutral-800/80 active:scale-95 transition-all"
                 style={{
-                  borderColor: 'var(--border-color, #27272A)',
-                  backgroundColor: 'var(--bg-elevated, #1F1F23)',
                   color: 'var(--text-primary, #E5E5E5)',
                 }}
               >
@@ -651,7 +628,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg text-xs font-semibold text-white transition-transform active:scale-95"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-white shadow-lg transition-transform active:scale-95"
                 style={{ backgroundColor: 'var(--orp-accent, #FF3B30)' }}
                 data-testid="raw-text-submit"
               >

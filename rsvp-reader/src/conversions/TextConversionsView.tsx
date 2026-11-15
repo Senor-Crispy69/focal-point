@@ -213,17 +213,23 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
   return (
     <div
-      className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 max-w-6xl w-full mx-auto space-y-6"
+      className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 max-w-6xl w-full mx-auto space-y-6 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
       data-testid="text-conversions-view"
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* iOS Header Card */}
+      <div className="backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5">
-            <Wand2 className="w-6 h-6" style={{ color: orpColor }} />
-            Text Conversions &amp; Symbol Pacing
+          <span
+            className="text-[11px] font-semibold uppercase tracking-widest block mb-1"
+            style={{ color: orpColor }}
+          >
+            iOS Symbol Pacing Studio
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2.5">
+            <Wand2 className="w-6 h-6 shrink-0" style={{ color: orpColor }} />
+            <span>Text Conversions &amp; Symbol Pacing</span>
           </h1>
-          <p className="text-sm mt-1" style={{ color: palette.textMuted }}>
+          <p className="text-xs sm:text-sm mt-1" style={{ color: palette.textMuted }}>
             Add an asterisk (<code>*</code>) to headings and an extra comma after
             periods (<code>.,</code>) on long sentences, then tune or disable
             their playback slowdown.
@@ -233,10 +239,9 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
         {statusMessage && (
           <div
             role="status"
-            className="px-3.5 py-2 rounded-lg text-xs font-medium border"
+            className="px-4 py-2.5 rounded-2xl text-xs font-medium backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60"
             style={{
               borderColor: orpColor,
-              backgroundColor: `${orpColor}18`,
               color: palette.textPrimary,
             }}
           >
@@ -245,29 +250,24 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
         )}
       </div>
 
-      {/* Top Grid: Symbol Pacing Settings + Conversion Rules */}
+      {/* Top Grid: Symbol Pacing Settings + Conversion Rules (iOS Inset Grouped Cards) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Card 1: Playback Symbol Pacing Settings */}
         <section
-          className="p-5 rounded-xl border space-y-5"
-          style={{
-            backgroundColor: palette.bgSurface,
-            borderColor: palette.borderColor,
-          }}
+          className="p-5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 space-y-5 shadow-lg"
           data-testid="symbol-pacing-controls"
         >
           <div
-            className="flex items-center justify-between border-b pb-3"
-            style={{ borderColor: palette.borderColor }}
+            className="flex items-center justify-between border-b border-neutral-800/60 pb-3"
           >
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4" style={{ color: orpColor }} />
-              <h2 className="text-sm font-semibold uppercase tracking-wider">
+              <h2 className="text-sm font-bold tracking-tight uppercase">
                 Symbol Pacing Settings
               </h2>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+            <label className="min-h-[44px] min-w-[44px] inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl border border-neutral-800/60 text-xs font-semibold cursor-pointer">
               <input
                 type="checkbox"
                 checked={settings.useConversionSymbols}
@@ -290,10 +290,8 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
           {/* Asterisk (*) Slowdown Control */}
           <div
-            className="p-4 rounded-xl border space-y-2.5"
+            className="p-4 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 space-y-3"
             style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
               opacity: settings.useConversionSymbols ? 1 : 0.55,
             }}
           >
@@ -301,7 +299,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               <div>
                 <label
                   htmlFor="conv-asterisk-toggle"
-                  className="text-sm font-semibold block"
+                  className="text-sm font-semibold tracking-tight block"
                 >
                   Asterisk (<code style={{ color: orpColor }}>*</code>) Heading
                   Slowdown
@@ -313,7 +311,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
               <div className="flex items-center gap-2.5">
                 <span
-                  className="text-xs font-mono font-bold px-2 py-0.5 rounded"
+                  className="text-xs font-mono font-bold px-2.5 py-1 rounded-full border border-neutral-800/60"
                   style={{
                     backgroundColor: palette.bgSurface,
                     color:
@@ -338,7 +336,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                       asteriskSlowdownEnabled: e.target.checked,
                     })
                   }
-                  className="h-4 w-4 rounded cursor-pointer disabled:opacity-40"
+                  className="h-5 w-5 rounded cursor-pointer disabled:opacity-40"
                   style={{ accentColor: orpColor }}
                   data-testid="toggle-asterisk-slowdown"
                 />
@@ -362,7 +360,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                     asteriskDelayMultiplier: Number(e.target.value),
                   })
                 }
-                className="flex-1 cursor-pointer disabled:opacity-40"
+                className="flex-1 min-h-[44px] cursor-pointer disabled:opacity-40"
                 style={{ accentColor: orpColor }}
                 data-testid="slider-asterisk-multiplier"
               />
@@ -382,10 +380,9 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                     asteriskDelayMultiplier: Number(e.target.value),
                   })
                 }
-                className="w-16 px-2 py-1 rounded border text-center text-xs font-mono"
+                className="w-16 min-h-[44px] px-2 py-1 rounded-xl border border-neutral-800/60 text-center text-xs font-mono"
                 style={{
                   backgroundColor: palette.bgSurface,
-                  borderColor: palette.borderColor,
                   color: palette.textPrimary,
                 }}
               />
@@ -402,17 +399,13 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
           {/* Comma (, and .,) Slowdown Control */}
           <div
-            className="p-4 rounded-xl border space-y-2.5"
-            style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
-            }}
+            className="p-4 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
               <div>
                 <label
                   htmlFor="conv-comma-toggle"
-                  className="text-sm font-semibold block"
+                  className="text-sm font-semibold tracking-tight block"
                 >
                   Comma (<code style={{ color: orpColor }}>,</code> &amp;{' '}
                   <code style={{ color: orpColor }}>.,</code>) Slowdown
@@ -425,7 +418,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
               <div className="flex items-center gap-2.5">
                 <span
-                  className="text-xs font-mono font-bold px-2 py-0.5 rounded"
+                  className="text-xs font-mono font-bold px-2.5 py-1 rounded-full border border-neutral-800/60"
                   style={{
                     backgroundColor: palette.bgSurface,
                     color: settings.commaSlowdownEnabled
@@ -444,7 +437,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                   onChange={(e) =>
                     onUpdateSettings({ commaSlowdownEnabled: e.target.checked })
                   }
-                  className="h-4 w-4 rounded cursor-pointer"
+                  className="h-5 w-5 rounded cursor-pointer"
                   style={{ accentColor: orpColor }}
                   data-testid="toggle-comma-slowdown"
                 />
@@ -465,7 +458,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                     commaDelayMultiplier: Number(e.target.value),
                   })
                 }
-                className="flex-1 cursor-pointer disabled:opacity-40"
+                className="flex-1 min-h-[44px] cursor-pointer disabled:opacity-40"
                 style={{ accentColor: orpColor }}
                 data-testid="slider-comma-multiplier"
               />
@@ -482,10 +475,9 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                     commaDelayMultiplier: Number(e.target.value),
                   })
                 }
-                className="w-16 px-2 py-1 rounded border text-center text-xs font-mono"
+                className="w-16 min-h-[44px] px-2 py-1 rounded-xl border border-neutral-800/60 text-center text-xs font-mono"
                 style={{
                   backgroundColor: palette.bgSurface,
-                  borderColor: palette.borderColor,
                   color: palette.textPrimary,
                 }}
               />
@@ -503,20 +495,15 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
         {/* Card 2: Text Conversion Rules */}
         <section
-          className="p-5 rounded-xl border space-y-5"
-          style={{
-            backgroundColor: palette.bgSurface,
-            borderColor: palette.borderColor,
-          }}
+          className="p-5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 space-y-5 shadow-lg"
           data-testid="conversion-rules-card"
         >
           <div
-            className="flex items-center justify-between border-b pb-3"
-            style={{ borderColor: palette.borderColor }}
+            className="flex items-center justify-between border-b border-neutral-800/60 pb-3"
           >
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4" style={{ color: orpColor }} />
-              <h2 className="text-sm font-semibold uppercase tracking-wider">
+              <h2 className="text-sm font-bold tracking-tight uppercase">
                 Conversion Rules
               </h2>
             </div>
@@ -524,17 +511,13 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
           {/* Heading Asterisk Rule */}
           <div
-            className="p-4 rounded-xl border space-y-3"
-            style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
-            }}
+            className="p-4 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 space-y-3"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <label
                   htmlFor="rule-heading-asterisk"
-                  className="text-sm font-semibold block"
+                  className="text-sm font-semibold tracking-tight block"
                 >
                   Add Asterisk (<code>*</code>) to Every Heading
                 </label>
@@ -548,7 +531,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                 type="checkbox"
                 checked={addHeadingAsterisk}
                 onChange={(e) => setAddHeadingAsterisk(e.target.checked)}
-                className="h-4 w-4 rounded cursor-pointer"
+                className="h-5 w-5 rounded cursor-pointer"
                 style={{ accentColor: orpColor }}
               />
             </div>
@@ -570,9 +553,9 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                     onClick={() =>
                       onUpdateSettings({ headingAsteriskPlacement: option.id })
                     }
-                    className="py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors disabled:opacity-40"
+                    className="min-h-[44px] min-w-[44px] py-2 px-2.5 rounded-2xl text-xs font-semibold border border-neutral-800/60 transition-colors disabled:opacity-40"
                     style={{
-                      borderColor: active ? orpColor : palette.borderColor,
+                      borderColor: active ? orpColor : undefined,
                       backgroundColor: active ? `${orpColor}20` : palette.bgSurface,
                       color: active ? palette.textPrimary : palette.textMuted,
                     }}
@@ -586,17 +569,13 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
           {/* Long Sentence Extra Comma Rule */}
           <div
-            className="p-4 rounded-xl border space-y-3"
-            style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
-            }}
+            className="p-4 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 space-y-3"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <label
                   htmlFor="rule-long-sentence-comma"
-                  className="text-sm font-semibold block"
+                  className="text-sm font-semibold tracking-tight block"
                 >
                   Add Extra Comma After Period (<code>.,</code>) on Long
                   Sentences
@@ -611,7 +590,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                 type="checkbox"
                 checked={addLongSentenceComma}
                 onChange={(e) => setAddLongSentenceComma(e.target.checked)}
-                className="h-4 w-4 rounded cursor-pointer"
+                className="h-5 w-5 rounded cursor-pointer"
                 style={{ accentColor: orpColor }}
               />
             </div>
@@ -638,7 +617,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                     longSentenceWordThreshold: Number(e.target.value),
                   })
                 }
-                className="w-full cursor-pointer disabled:opacity-40"
+                className="w-full min-h-[44px] cursor-pointer disabled:opacity-40"
                 style={{ accentColor: orpColor }}
                 data-testid="slider-long-sentence-threshold"
               />
@@ -655,16 +634,12 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
           {/* Auto-Convert on Ingest Toggle */}
           <div
-            className="p-3.5 rounded-xl border flex items-center justify-between gap-3"
-            style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
-            }}
+            className="p-4 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 flex items-center justify-between gap-3"
           >
             <div>
               <label
                 htmlFor="rule-auto-convert-ingest"
-                className="text-sm font-medium block"
+                className="text-sm font-semibold tracking-tight block"
               >
                 Auto-Convert Newly Pasted or Uploaded Texts
               </label>
@@ -680,22 +655,19 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               onChange={(e) =>
                 onUpdateSettings({ autoConvertOnIngest: e.target.checked })
               }
-              className="h-4 w-4 rounded cursor-pointer shrink-0"
+              className="h-5 w-5 rounded cursor-pointer shrink-0"
               style={{ accentColor: orpColor }}
             />
           </div>
         </section>
       </div>
 
-      {/* Interactive Text Converter Studio */}
+      {/* Interactive Text Converter Studio (iOS Sheet / Inset Grouped Card) */}
       <section
-        className="p-5 rounded-xl border space-y-4"
-        style={{
-          backgroundColor: palette.bgSurface,
-          borderColor: palette.borderColor,
-        }}
+        className="p-5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 space-y-4 shadow-xl"
         data-testid="text-converter-studio"
       >
+        <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <label
@@ -709,10 +681,8 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               id="converter-doc-select"
               value={selectedDocId}
               onChange={(e) => handleSelectDocumentChange(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border text-xs font-medium focus:outline-none"
+              className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs font-medium focus:outline-none"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textPrimary,
               }}
             >
@@ -731,10 +701,8 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                 setSourceText(DEMO_CONVERSION_SAMPLE);
                 setNewDocTitle('Demo Converted Passage');
               }}
-              className="px-2.5 py-1.5 rounded-lg text-xs border transition-colors"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-2xl text-xs font-semibold border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 transition-colors active:scale-95"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textPrimary,
               }}
             >
@@ -747,30 +715,26 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               type="button"
               disabled={isApplying || documents.length === 0}
               onClick={() => handleBatchConvert('convert')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors disabled:opacity-40"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 transition-colors disabled:opacity-40 active:scale-95"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textPrimary,
               }}
             >
-              <FileCheck2 className="w-3.5 h-3.5" style={{ color: orpColor }} />
-              Convert All Library Docs ({documents.length})
+              <FileCheck2 className="w-4 h-4 shrink-0" style={{ color: orpColor }} />
+              <span>Convert All Library Docs ({documents.length})</span>
             </button>
 
             <button
               type="button"
               disabled={isApplying || documents.length === 0}
               onClick={() => handleBatchConvert('strip')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors disabled:opacity-40"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-semibold border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 transition-colors disabled:opacity-40 active:scale-95"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textMuted,
               }}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Strip Symbols (All)
+              <RotateCcw className="w-4 h-4 shrink-0" />
+              <span>Strip Symbols (All)</span>
             </button>
           </div>
         </div>
@@ -778,11 +742,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
         {/* Live Conversion Metrics */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
-            className="px-2.5 py-1 rounded-full font-mono border"
-            style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
-            }}
+            className="px-3 py-1.5 rounded-full font-mono border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80"
           >
             <strong style={{ color: orpColor }}>
               {conversionResult.headingsConverted}
@@ -790,11 +750,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
             heading(s) marked with <code>*</code>
           </span>
           <span
-            className="px-2.5 py-1 rounded-full font-mono border"
-            style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
-            }}
+            className="px-3 py-1.5 rounded-full font-mono border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80"
           >
             <strong style={{ color: orpColor }}>
               {conversionResult.longSentencesConverted}
@@ -803,10 +759,8 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
             {conversionResult.totalSentences})
           </span>
           <span
-            className="px-2.5 py-1 rounded-full font-mono border"
+            className="px-3 py-1.5 rounded-full font-mono border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80"
             style={{
-              backgroundColor: palette.bgElevated,
-              borderColor: palette.borderColor,
               color: palette.textMuted,
             }}
           >
@@ -820,18 +774,18 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
             <div className="flex items-center justify-between text-xs">
               <label
                 htmlFor="conversion-source-textarea"
-                className="font-semibold"
+                className="font-semibold tracking-tight"
               >
                 Input Text
               </label>
               <button
                 type="button"
                 onClick={handleStripFromSource}
-                className="inline-flex items-center gap-1 text-xs hover:underline"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs font-medium hover:opacity-90"
                 style={{ color: palette.textMuted }}
               >
-                <Eraser className="w-3 h-3" />
-                Strip * &amp; ., from Input
+                <Eraser className="w-3.5 h-3.5" />
+                <span>Strip * &amp; ., from Input</span>
               </button>
             </div>
             <textarea
@@ -840,10 +794,8 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value)}
               placeholder="Paste or type text with headings and sentences here..."
-              className="w-full p-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none"
+              className="w-full p-4 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textPrimary,
               }}
               data-testid="conversion-input-textarea"
@@ -854,26 +806,26 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
             <div className="flex items-center justify-between text-xs">
               <label
                 htmlFor="conversion-output-textarea"
-                className="font-semibold flex items-center gap-1.5"
+                className="font-semibold tracking-tight flex items-center gap-1.5"
               >
                 <span>Converted Output Preview</span>
-                <ArrowRight className="w-3 h-3" style={{ color: orpColor }} />
+                <ArrowRight className="w-3.5 h-3.5" style={{ color: orpColor }} />
               </label>
               <button
                 type="button"
                 onClick={handleCopyConverted}
-                className="inline-flex items-center gap-1 text-xs hover:underline"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs font-semibold hover:opacity-90"
                 style={{ color: orpColor }}
               >
                 {copied ? (
                   <>
-                    <Check className="w-3 h-3" />
-                    Copied
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3 h-3" />
-                    Copy Output
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Output</span>
                   </>
                 )}
               </button>
@@ -883,10 +835,8 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               rows={11}
               readOnly
               value={conversionResult.convertedText}
-              className="w-full p-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none"
+              className="w-full p-4 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textPrimary,
               }}
               data-testid="conversion-output-textarea"
@@ -896,8 +846,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
         {/* Save / Apply Actions */}
         <div
-          className="pt-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{ borderColor: palette.borderColor }}
+          className="pt-4 border-t border-neutral-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2 flex-1 max-w-md">
             <input
@@ -906,10 +855,8 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               onChange={(e) => setNewDocTitle(e.target.value)}
               placeholder="New document title (optional)"
               aria-label="New converted document title"
-              className="w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs focus:outline-none"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textPrimary,
               }}
             />
@@ -921,12 +868,12 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
                 type="button"
                 disabled={isApplying || !conversionResult.convertedText.trim()}
                 onClick={handleApplyCurrentDoc}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white transition-transform active:scale-95 disabled:opacity-40"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold text-white transition-transform active:scale-95 disabled:opacity-40"
                 style={{ backgroundColor: orpColor }}
                 data-testid="apply-conversion-btn"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                Apply to “{selectedDoc.title}” &amp; Read
+                <span>Apply to “{selectedDoc.title}” &amp; Read</span>
               </button>
             )}
 
@@ -934,16 +881,14 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               type="button"
               disabled={isApplying || !conversionResult.convertedText.trim()}
               onClick={handleSaveAsNewDoc}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold border transition-colors disabled:opacity-40"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 transition-colors disabled:opacity-40 active:scale-95"
               style={{
-                backgroundColor: palette.bgElevated,
-                borderColor: palette.borderColor,
                 color: palette.textPrimary,
               }}
               data-testid="save-new-converted-btn"
             >
-              <Wand2 className="w-3.5 h-3.5" style={{ color: orpColor }} />
-              Save as New Document &amp; Read
+              <Wand2 className="w-4 h-4 shrink-0" style={{ color: orpColor }} />
+              <span>Save as New Document &amp; Read</span>
             </button>
           </div>
         </div>
@@ -953,4 +898,3 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 };
 
 export default TextConversionsView;
-

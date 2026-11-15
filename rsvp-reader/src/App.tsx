@@ -415,44 +415,46 @@ export const App: React.FC = () => {
       orpAccentColor={settings.orpAccentColor}
       onThemeChange={(theme) => updateSettings({ activeTheme: theme })}
     >
-      <div className="min-h-screen flex flex-col justify-between relative overflow-hidden">
-        {/* Top Navigation Header */}
+      <div
+        className="min-h-screen flex flex-col justify-between relative overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+        data-testid="ios-app-shell"
+      >
+        {/* iOS Top Navigation Bar with Acrylic Glassmorphism */}
         <header
-          className={`w-full border-b transition-all duration-300 z-20 ${
+          className={`w-full sticky top-0 backdrop-blur-md bg-neutral-900/80 border-b border-neutral-800/60 transition-all duration-300 z-30 ${
             theatreModeActive
               ? 'opacity-0 -translate-y-3 pointer-events-none'
               : 'opacity-100 translate-y-0'
           }`}
           style={{
-            backgroundColor: palette.bgSurface,
             borderColor: palette.borderColor,
           }}
           data-testid="app-header"
         >
-          <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-            {/* Brand Logo */}
-            <div className="flex items-center gap-2.5">
+          <div className="max-w-6xl mx-auto px-3 sm:px-4 min-h-[52px] py-1.5 flex items-center justify-between gap-2">
+            {/* Brand Logo & Segmented Desktop Navigation */}
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('reader')}
-                className="flex items-center gap-2 font-bold tracking-tight text-base focus:outline-none"
+                className="min-h-[44px] min-w-[44px] px-2 rounded-2xl flex items-center gap-2 font-semibold tracking-tight text-base focus:outline-none active:scale-95 transition-transform"
+                data-testid="brand-home-btn"
               >
                 <span
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-white shadow-sm"
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0"
                   style={{ backgroundColor: orpColor }}
                 >
                   <Zap className="w-4 h-4 fill-current" />
                 </span>
-                <span>
+                <span className="truncate font-bold tracking-tight">
                   Focal<span style={{ color: orpColor }}>Point</span>
                 </span>
               </button>
 
-              {/* Navigation Pills */}
+              {/* iOS Segmented Pill Switcher (Desktop / Tablet) */}
               <nav
-                className="flex items-center gap-1 ml-3 p-1 rounded-xl border"
+                className="hidden md:flex items-center gap-1 p-1 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-inner"
                 style={{
-                  backgroundColor: palette.bgElevated,
                   borderColor: palette.borderColor,
                 }}
                 aria-label="Main navigation"
@@ -460,7 +462,7 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('reader')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95"
                   style={{
                     backgroundColor:
                       activeTab === 'reader' ? orpColor : 'transparent',
@@ -469,7 +471,7 @@ export const App: React.FC = () => {
                   }}
                   data-testid="nav-reader"
                 >
-                  <BookOpen className="w-3.5 h-3.5" />
+                  <BookOpen className="w-4 h-4" />
                   <span>Reader</span>
                 </button>
 
@@ -479,7 +481,7 @@ export const App: React.FC = () => {
                     controls.pause();
                     setActiveTab('library');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95"
                   style={{
                     backgroundColor:
                       activeTab === 'library' ? orpColor : 'transparent',
@@ -488,9 +490,9 @@ export const App: React.FC = () => {
                   }}
                   data-testid="nav-library"
                 >
-                  <Library className="w-3.5 h-3.5" />
+                  <Library className="w-4 h-4" />
                   <span>Library</span>
-                  <span className="opacity-75 text-[10px]">
+                  <span className="opacity-75 text-[11px] font-mono">
                     ({documents.length})
                   </span>
                 </button>
@@ -501,7 +503,7 @@ export const App: React.FC = () => {
                     controls.pause();
                     setActiveTab('conversions');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95"
                   style={{
                     backgroundColor:
                       activeTab === 'conversions' ? orpColor : 'transparent',
@@ -512,7 +514,7 @@ export const App: React.FC = () => {
                   }}
                   data-testid="nav-conversions"
                 >
-                  <Wand2 className="w-3.5 h-3.5" />
+                  <Wand2 className="w-4 h-4" />
                   <span>Conversions</span>
                 </button>
 
@@ -522,7 +524,7 @@ export const App: React.FC = () => {
                     controls.pause();
                     setActiveTab('analytics');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95"
                   style={{
                     backgroundColor:
                       activeTab === 'analytics' ? orpColor : 'transparent',
@@ -533,7 +535,7 @@ export const App: React.FC = () => {
                   }}
                   data-testid="nav-analytics"
                 >
-                  <BarChart3 className="w-3.5 h-3.5" />
+                  <BarChart3 className="w-4 h-4" />
                   <span>Analytics</span>
                 </button>
               </nav>
@@ -541,7 +543,7 @@ export const App: React.FC = () => {
 
             {/* Right Quick Actions: Paste Text, Theme Switcher, Shortcuts ?, Settings */}
             <div className="flex items-center gap-1.5">
-              <div className="hidden md:block">
+              <div className="hidden lg:block">
                 <QuickPasteButton
                   label="Quick Paste"
                   onDocumentIngested={handleDocumentIngested}
@@ -556,15 +558,14 @@ export const App: React.FC = () => {
                   setRawTextModalOpen(true);
                 }}
                 title="Paste or type custom text"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
                   borderColor: palette.borderColor,
-                  backgroundColor: palette.bgElevated,
                   color: palette.textPrimary,
                 }}
                 data-testid="open-raw-text-modal-btn"
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText className="w-4 h-4" style={{ color: orpColor }} />
                 <span className="hidden sm:inline">Paste Text</span>
               </button>
 
@@ -572,16 +573,15 @@ export const App: React.FC = () => {
                 type="button"
                 onClick={cycleTheme}
                 title={`Theme: ${palette.name} (Click to switch)`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
                   borderColor: palette.borderColor,
-                  backgroundColor: palette.bgElevated,
                   color: palette.textPrimary,
                 }}
                 data-testid="theme-switcher-btn"
               >
-                <Palette className="w-3.5 h-3.5" style={{ color: orpColor }} />
-                <span className="hidden lg:inline">{palette.name}</span>
+                <Palette className="w-4 h-4" style={{ color: orpColor }} />
+                <span className="hidden xl:inline">{palette.name}</span>
               </button>
 
               <button
@@ -591,10 +591,9 @@ export const App: React.FC = () => {
                   setShortcutsModalOpen(true);
                 }}
                 title="Keyboard Shortcuts & Gestures (?)"
-                className="p-2 rounded-lg border transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
                   borderColor: palette.borderColor,
-                  backgroundColor: palette.bgElevated,
                   color: palette.textPrimary,
                 }}
                 data-testid="open-shortcuts-btn"
@@ -609,10 +608,9 @@ export const App: React.FC = () => {
                   setSettingsModalOpen(true);
                 }}
                 title="Reader Settings & Presets"
-                className="p-2 rounded-lg border transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
                   borderColor: palette.borderColor,
-                  backgroundColor: palette.bgElevated,
                   color: palette.textPrimary,
                 }}
                 data-testid="open-settings-btn"
@@ -767,6 +765,93 @@ export const App: React.FC = () => {
               }}
             />
           </div>
+        )}
+
+        {/* iOS Bottom Tab Bar for Mobile Thumb-Zone Navigation */}
+        {!theatreModeActive && (
+          <nav
+            className="md:hidden w-full backdrop-blur-md bg-neutral-900/80 border-t border-neutral-800/60 z-30 transition-all duration-300"
+            style={{
+              borderColor: palette.borderColor,
+            }}
+            aria-label="Mobile thumb navigation"
+            data-testid="ios-bottom-tab-bar"
+          >
+            <div className="max-w-lg mx-auto px-2 py-1 grid grid-cols-4 gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('reader')}
+                className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-all active:scale-95"
+                style={{
+                  color: activeTab === 'reader' ? orpColor : palette.textMuted,
+                  backgroundColor:
+                    activeTab === 'reader' ? `${orpColor}16` : 'transparent',
+                }}
+                data-testid="mobile-tab-reader"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Reader</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  controls.pause();
+                  setActiveTab('library');
+                }}
+                className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-all active:scale-95"
+                style={{
+                  color: activeTab === 'library' ? orpColor : palette.textMuted,
+                  backgroundColor:
+                    activeTab === 'library' ? `${orpColor}16` : 'transparent',
+                }}
+                data-testid="mobile-tab-library"
+              >
+                <Library className="w-4 h-4" />
+                <span>Library ({documents.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  controls.pause();
+                  setActiveTab('conversions');
+                }}
+                className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-all active:scale-95"
+                style={{
+                  color:
+                    activeTab === 'conversions' ? orpColor : palette.textMuted,
+                  backgroundColor:
+                    activeTab === 'conversions'
+                      ? `${orpColor}16`
+                      : 'transparent',
+                }}
+                data-testid="mobile-tab-conversions"
+              >
+                <Wand2 className="w-4 h-4" />
+                <span>Convert</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  controls.pause();
+                  setActiveTab('analytics');
+                }}
+                className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-all active:scale-95"
+                style={{
+                  color:
+                    activeTab === 'analytics' ? orpColor : palette.textMuted,
+                  backgroundColor:
+                    activeTab === 'analytics' ? `${orpColor}16` : 'transparent',
+                }}
+                data-testid="mobile-tab-analytics"
+              >
+                <BarChart3 className="w-4 h-4" />
+                <span>Stats</span>
+              </button>
+            </div>
+          </nav>
         )}
 
         {/* Modals */}

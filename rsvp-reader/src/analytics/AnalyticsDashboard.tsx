@@ -6,6 +6,7 @@ import {
   Brain,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   Flame,
@@ -14,6 +15,7 @@ import {
   ShieldCheck,
   Target,
   TrendingUp,
+  X,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -100,6 +102,10 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
   const [hoveredLineIndex, setHoveredLineIndex] = useState<number | null>(null);
   const [expandedQuizId, setExpandedQuizId] = useState<string | null>(null);
+  const [inspectedSession, setInspectedSession] = useState<ReadingSessionLog | null>(null);
+  const [telemetrySheetTab, setTelemetrySheetTab] = useState<'sessions' | 'documents' | 'quizzes'>(
+    'sessions'
+  );
 
   const summary = useMemo(() => {
     if (externalSummary) {
@@ -233,30 +239,33 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
   return (
     <div
-      className="w-full max-w-6xl mx-auto px-4 py-6 space-y-6"
+      className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
       data-testid="analytics-dashboard"
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-current/10 pb-4">
+      {/* iOS Header Card */}
+      <div className="backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-lg">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2.5">
-            <Activity className="w-6 h-6 text-red-500" />
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-red-400 block mb-1">
+            iOS Health &amp; Velocity Telemetry
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2.5">
+            <Activity className="w-6 h-6 text-red-500 shrink-0" />
             <span>Reading Analytics &amp; Performance Telemetry</span>
           </h2>
-          <p className="text-sm opacity-70 mt-0.5">
+          <p className="text-xs sm:text-sm opacity-70 mt-1">
             Real-time effective reading velocity, comprehension stability, and daily habit tracking
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full bg-current/5 border border-current/10 self-start sm:self-auto">
-          <Clock className="w-3.5 h-3.5 opacity-75" />
+        <div className="inline-flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-full backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 self-start sm:self-auto">
+          <Clock className="w-4 h-4 text-red-400" />
           <span>Total Active Time: {formatDurationShort(summary.totalActiveDurationMs)}</span>
         </div>
       </div>
 
-      {/* Top KPI Cards */}
+      {/* Top KPI Cards (iOS Inset Grouped Style) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Effective WPM vs Target WPM */}
-        <div className="rounded-xl border border-current/10 bg-current/[0.03] p-4 flex flex-col justify-between">
+        <div className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider opacity-60">
               Effective Velocity
@@ -265,7 +274,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
           <div className="my-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold tabular-nums">
+              <span className="text-3xl font-extrabold tracking-tight tabular-nums">
                 {summary.averageEffectiveWPM}
               </span>
               <span className="text-xs font-semibold uppercase opacity-70">Effective WPM</span>
@@ -275,14 +284,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               &bull; Peak: <strong className="font-semibold">{summary.peakWPM} WPM</strong>
             </p>
           </div>
-          <div className="text-[11px] opacity-60 border-t border-current/10 pt-2 flex items-center justify-between">
+          <div className="text-[11px] opacity-60 border-t border-neutral-800/60 pt-2.5 flex items-center justify-between">
             <span>Accounts for punctuation pauses</span>
             <Zap className="w-3.5 h-3.5 text-amber-400" />
           </div>
         </div>
 
         {/* Card 2: Comprehension Stability Score */}
-        <div className="rounded-xl border border-current/10 bg-current/[0.03] p-4 flex flex-col justify-between">
+        <div className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider opacity-60">
               Comprehension Stability
@@ -291,7 +300,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
           <div className="my-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold tabular-nums">
+              <span className="text-3xl font-extrabold tracking-tight tabular-nums">
                 {summary.comprehensionStabilityScore}%
               </span>
               <span className="text-xs font-medium opacity-70">
@@ -302,20 +311,20 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     : 'High Rewind'}
               </span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-current/10 overflow-hidden mt-2">
+            <div className="w-full h-2 rounded-full bg-neutral-800/80 overflow-hidden mt-2.5">
               <div
                 className="h-full bg-emerald-500 transition-all duration-300"
                 style={{ width: `${summary.comprehensionStabilityScore}%` }}
               />
             </div>
           </div>
-          <div className="text-[11px] opacity-60 border-t border-current/10 pt-2">
+          <div className="text-[11px] opacity-60 border-t border-neutral-800/60 pt-2.5">
             Forward vs. rewound word ratio
           </div>
         </div>
 
         {/* Card 3: Current & Longest Daily Streak */}
-        <div className="rounded-xl border border-current/10 bg-current/[0.03] p-4 flex flex-col justify-between">
+        <div className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider opacity-60">
               Reading Streak
@@ -324,7 +333,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
           <div className="my-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold tabular-nums">
+              <span className="text-3xl font-extrabold tracking-tight tabular-nums">
                 {summary.currentStreakDays}
               </span>
               <span className="text-xs font-semibold uppercase opacity-70">
@@ -336,14 +345,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               <strong className="font-semibold">{summary.longestStreakDays} days</strong>
             </p>
           </div>
-          <div className="text-[11px] opacity-60 border-t border-current/10 pt-2 flex items-center justify-between">
+          <div className="text-[11px] opacity-60 border-t border-neutral-800/60 pt-2.5 flex items-center justify-between">
             <span>Docs completed: {summary.totalDocumentsCompleted}</span>
             <Award className="w-3.5 h-3.5 text-orange-400" />
           </div>
         </div>
 
         {/* Card 4: Total Words Read & Hours Saved vs 250 WPM */}
-        <div className="rounded-xl border border-current/10 bg-current/[0.03] p-4 flex flex-col justify-between">
+        <div className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider opacity-60">
               Volume &amp; Time Saved
@@ -352,7 +361,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
           <div className="my-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold tabular-nums">
+              <span className="text-3xl font-extrabold tracking-tight tabular-nums">
                 {summary.totalWordsRead.toLocaleString()}
               </span>
               <span className="text-xs font-semibold uppercase opacity-70">Words</span>
@@ -364,7 +373,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               </strong>
             </p>
           </div>
-          <div className="text-[11px] opacity-60 border-t border-current/10 pt-2">
+          <div className="text-[11px] opacity-60 border-t border-neutral-800/60 pt-2.5">
             Compared to traditional 250 WPM reading
           </div>
         </div>
@@ -372,46 +381,46 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
       {/* Knowledge Retention Summary Strip */}
       <div
-        className="rounded-xl border border-current/10 bg-current/[0.03] p-5"
+        className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 shadow-lg"
         data-testid="analytics-retention-kpi"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <Brain className="w-5 h-5 text-emerald-400" />
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2.5">
+            <Brain className="w-5 h-5 text-emerald-400 shrink-0" />
             <div>
-              <h3 className="text-base font-bold">Post-Reading Knowledge Retention</h3>
+              <h3 className="text-base font-bold tracking-tight">Post-Reading Knowledge Retention</h3>
               <p className="text-xs opacity-65">
                 Automatically logged recall scores after finishing documents
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 self-start sm:self-auto">
+          <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-neutral-800/60 self-start sm:self-auto">
             {summary.totalQuizzesTaken} {summary.totalQuizzesTaken === 1 ? 'Quiz' : 'Quizzes'} Logged
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-lg border border-current/10 bg-current/[0.02] p-3">
+          <div className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-3.5">
             <div className="text-[11px] uppercase opacity-60 font-semibold">Avg Retention Score</div>
-            <div className="text-2xl font-extrabold tabular-nums mt-1 text-emerald-400">
+            <div className="text-2xl font-extrabold tracking-tight tabular-nums mt-1 text-emerald-400">
               {summary.totalQuizzesTaken > 0 ? `${summary.averageRetentionScore}%` : '—'}
             </div>
           </div>
-          <div className="rounded-lg border border-current/10 bg-current/[0.02] p-3">
+          <div className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-3.5">
             <div className="text-[11px] uppercase opacity-60 font-semibold">Correct Recall</div>
-            <div className="text-2xl font-extrabold tabular-nums mt-1">
+            <div className="text-2xl font-extrabold tracking-tight tabular-nums mt-1">
               {summary.totalQuestionsAnswered > 0
                 ? `${summary.totalCorrectAnswers}/${summary.totalQuestionsAnswered}`
                 : '0/0'}
             </div>
           </div>
-          <div className="rounded-lg border border-current/10 bg-current/[0.02] p-3">
+          <div className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-3.5">
             <div className="text-[11px] uppercase opacity-60 font-semibold">Retention-Verified Speed</div>
-            <div className="text-2xl font-extrabold tabular-nums mt-1 text-sky-400">
+            <div className="text-2xl font-extrabold tracking-tight tabular-nums mt-1 text-sky-400">
               {summary.totalQuizzesTaken > 0 ? `${retentionVerifiedAverageWPM} WPM` : '—'}
             </div>
           </div>
-          <div className="rounded-lg border border-current/10 bg-current/[0.02] p-3">
+          <div className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-3.5">
             <div className="text-[11px] uppercase opacity-60 font-semibold">Latest Check</div>
             <div className="text-sm font-bold truncate mt-2">
               {sortedQuizResults.length > 0
@@ -423,13 +432,13 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       </div>
 
       {/* Daily Goal Progress Bar Section */}
-      <div className="rounded-xl border border-current/10 bg-current/[0.03] p-5">
+      <div className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 shadow-lg">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
             <Target className="w-5 h-5 text-red-500" />
-            <h3 className="text-base font-bold">Daily Reading Goal Progress</h3>
+            <h3 className="text-base font-bold tracking-tight">Daily Reading Goal Progress</h3>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-red-500/15 text-red-400">
+          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-red-500/15 text-red-400 border border-neutral-800/60">
             {summary.dailyGoalCompletionPercentage}% Daily Target Reached
           </span>
         </div>
@@ -444,7 +453,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 {(settings.dailyGoalWords || 5000).toLocaleString()} words ({wordGoalPct}%)
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-current/10 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-neutral-800/80 overflow-hidden">
               <div
                 className="h-full bg-red-500 rounded-full transition-all duration-300"
                 style={{ width: `${wordGoalPct}%` }}
@@ -461,7 +470,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 {minuteGoalPct}%)
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-current/10 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-neutral-800/80 overflow-hidden">
               <div
                 className="h-full bg-amber-500 rounded-full transition-all duration-300"
                 style={{ width: `${minuteGoalPct}%` }}
@@ -474,19 +483,19 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       {/* Interactive SVG Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chart 1: Daily Words Read Bar Chart */}
-        <div className="rounded-xl border border-current/10 bg-current/[0.03] p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
+        <div className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 flex flex-col justify-between shadow-lg">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-bold">Daily Words Read</h3>
+              <h3 className="text-base font-bold tracking-tight">Daily Words Read</h3>
               <p className="text-xs opacity-65">
                 Words completed per day vs. {settings.dailyGoalWords.toLocaleString()}w goal
               </p>
             </div>
-            <div className="flex items-center gap-1 bg-current/5 p-1 rounded-lg border border-current/10 text-xs">
+            <div className="flex items-center gap-1 bg-neutral-950/60 p-1 rounded-2xl border border-neutral-800/60 text-xs">
               <button
                 type="button"
                 onClick={() => setChartDaysRange(7)}
-                className={`px-2.5 py-1 rounded-md font-medium transition ${
+                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl font-semibold transition ${
                   chartDaysRange === 7
                     ? 'bg-red-500 text-white'
                     : 'opacity-70 hover:opacity-100'
@@ -497,7 +506,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setChartDaysRange(14)}
-                className={`px-2.5 py-1 rounded-md font-medium transition ${
+                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl font-semibold transition ${
                   chartDaysRange === 14
                     ? 'bg-red-500 text-white'
                     : 'opacity-70 hover:opacity-100'
@@ -612,7 +621,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
             {/* Hover Summary Pill */}
             {hoveredBarIndex !== null && visibleDailySeries[hoveredBarIndex] && (
-              <div className="absolute top-1 right-2 px-3 py-1.5 rounded-lg bg-black/85 text-white text-xs shadow-lg pointer-events-none">
+              <div className="absolute top-1 right-2 px-3 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/90 border border-neutral-800/60 text-white text-xs shadow-lg pointer-events-none">
                 <span className="font-semibold">
                   {formatShortDayLabel(visibleDailySeries[hoveredBarIndex].date)}:
                 </span>{' '}
@@ -625,10 +634,10 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         </div>
 
         {/* Chart 2: WPM Speed Progression Line Chart */}
-        <div className="rounded-xl border border-current/10 bg-current/[0.03] p-5 flex flex-col justify-between">
+        <div className="rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-base font-bold">WPM Speed Progression</h3>
+              <h3 className="text-base font-bold tracking-tight">WPM Speed Progression</h3>
               <p className="text-xs opacity-65">
                 Target WPM vs. Real Effective WPM across sessions
               </p>
@@ -647,7 +656,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
           <div className="relative w-full h-56">
             {wpmSeries.length === 0 ? (
-              <div className="w-full h-full flex flex-col items-center justify-center text-center opacity-60 text-sm border border-dashed border-current/15 rounded-lg p-4">
+              <div className="w-full h-full flex flex-col items-center justify-center text-center opacity-60 text-sm border border-dashed border-neutral-800/60 rounded-2xl p-4">
                 <Gauge className="w-7 h-7 mb-2 opacity-50" />
                 <p>Complete a reading session (at least 10 words &amp; 3s) to chart velocity progression.</p>
               </div>
@@ -763,7 +772,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 </svg>
 
                 {hoveredLineIndex !== null && wpmSeries[hoveredLineIndex] && (
-                  <div className="absolute top-1 right-2 px-3 py-1.5 rounded-lg bg-black/85 text-white text-xs shadow-lg pointer-events-none">
+                  <div className="absolute top-1 right-2 px-3 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/90 border border-neutral-800/60 text-white text-xs shadow-lg pointer-events-none">
                     <span className="font-semibold">{wpmSeries[hoveredLineIndex].label}:</span>{' '}
                     Effective {wpmSeries[hoveredLineIndex].effectiveWPM} WPM vs Target{' '}
                     {wpmSeries[hoveredLineIndex].targetWPM} WPM
@@ -775,291 +784,418 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         </div>
       </div>
 
-      {/* Per-Document Completion Breakdown Table */}
-      <div className="rounded-xl border border-current/10 bg-current/[0.03] p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-red-500" />
-            <div>
-              <h3 className="text-base font-bold">Per-Document Completion Breakdown</h3>
-              <p className="text-xs opacity-65">
-                Progress percentage and estimated time remaining at your current Effective WPM
-              </p>
-            </div>
-          </div>
-        </div>
+      {/* Native iOS Convertible Telemetry Bottom Sheet / Inspector Drawer */}
+      <div
+        className="backdrop-blur-md bg-neutral-900/80 rounded-t-3xl rounded-b-3xl border-t border border-neutral-800/60 p-5 space-y-5 shadow-xl"
+        data-testid="analytics-telemetry-sheet"
+      >
+        {/* Mandatory iOS Drag Handle Pill */}
+        <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
 
-        {documentRows.length === 0 ? (
-          <p className="text-sm opacity-60 py-4 text-center">
-            No documents in library yet. Upload or select a text to track per-document progress.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-current/10 text-xs uppercase opacity-60">
-                  <th className="py-2.5 pr-4">Document</th>
-                  <th className="py-2.5 px-4">Words</th>
-                  <th className="py-2.5 px-4">Progress</th>
-                  <th className="py-2.5 px-4">Est. Remaining</th>
-                  <th className="py-2.5 pl-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-current/10">
-                {documentRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-current/[0.02] transition">
-                    <td className="py-3 pr-4 font-medium">
-                      <div className="flex items-center gap-2">
-                        {row.completed ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                        ) : (
-                          <BookOpen className="w-4 h-4 opacity-50 shrink-0" />
-                        )}
-                        <span className="truncate max-w-xs">{row.title}</span>
-                        <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-current/10 opacity-70">
-                          {row.sourceType}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs opacity-80">
-                      {row.currentWordIndex.toLocaleString()} / {row.totalWords.toLocaleString()}
-                    </td>
-                    <td className="py-3 px-4 w-48">
-                      <div className="flex items-center gap-2">
-                        <div className="w-full h-2 rounded-full bg-current/10 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              row.completed ? 'bg-emerald-500' : 'bg-red-500'
-                            }`}
-                            style={{ width: `${row.progressPercentage}%` }}
-                          />
-                        </div>
-                        <span className="text-xs font-mono w-10 text-right">
-                          {row.progressPercentage}%
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-xs opacity-80 font-mono">{row.etaLabel}</td>
-                    <td className="py-3 pl-4 text-right">
-                      {(onSelectDocument || onResumeDocument) && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDoc(row.id)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white transition"
-                        >
-                          <Play className="w-3 h-3" />
-                          <span>{row.completed ? 'Review' : 'Resume'}</span>
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Recent Reading Sessions Log */}
-      <div className="rounded-xl border border-current/10 bg-current/[0.03] p-5">
-        <div className="flex items-center justify-between mb-4">
+        {/* Segmented Sheet Selector for Mobile Ergonomics */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800/60 pb-3">
           <div>
-            <h3 className="text-base font-bold">Recent Reading Sessions</h3>
+            <h3 className="text-base font-bold tracking-tight">Detailed Telemetry Inspector</h3>
             <p className="text-xs opacity-65">
-              Verified active reading sessions (accidental micro-sessions &lt;3s or &lt;10 words filtered out)
+              Inspect per-document progress, session logs, and retention checks
             </p>
           </div>
-          <span className="text-xs opacity-60 font-mono">{sessions.length} total sessions</span>
+
+          <div className="flex items-center gap-1 p-1 rounded-2xl bg-neutral-950/60 border border-neutral-800/60 text-xs">
+            <button
+              type="button"
+              onClick={() => setTelemetrySheetTab('sessions')}
+              className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl font-semibold transition ${
+                telemetrySheetTab === 'sessions'
+                  ? 'bg-red-500 text-white'
+                  : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              Sessions ({sessions.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTelemetrySheetTab('documents')}
+              className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl font-semibold transition ${
+                telemetrySheetTab === 'documents'
+                  ? 'bg-red-500 text-white'
+                  : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              Docs ({documentRows.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTelemetrySheetTab('quizzes')}
+              className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl font-semibold transition ${
+                telemetrySheetTab === 'quizzes'
+                  ? 'bg-red-500 text-white'
+                  : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              Quizzes ({sortedQuizResults.length})
+            </button>
+          </div>
         </div>
 
-        {recentSessions.length === 0 ? (
-          <p className="text-sm opacity-60 py-4 text-center">
-            No completed reading sessions recorded yet.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-current/10 text-xs uppercase opacity-60">
-                  <th className="py-2.5 pr-4">Document / Session</th>
-                  <th className="py-2.5 px-4">Words Read</th>
-                  <th className="py-2.5 px-4">Active Time</th>
-                  <th className="py-2.5 px-4">Effective / Target WPM</th>
-                  <th className="py-2.5 px-4 text-right">Retention</th>
-                  <th className="py-2.5 pl-4 text-right">Stability Score</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-current/10">
-                {recentSessions.map((session) => (
-                  <tr key={session.sessionId} className="hover:bg-current/[0.02] transition">
-                    <td className="py-2.5 pr-4">
-                      <div className="font-medium truncate max-w-xs">
-                        {session.documentTitle || `Document ${session.documentId}`}
-                      </div>
-                      <div className="text-xs opacity-55">
-                        {new Date(session.startTime).toLocaleString()}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-4 font-mono text-xs">
-                      {session.wordsRead.toLocaleString()} words
-                    </td>
-                    <td className="py-2.5 px-4 font-mono text-xs">
-                      {formatDurationShort(session.activeDurationMs)}
-                    </td>
-                    <td className="py-2.5 px-4 font-mono text-xs">
-                      <span className="font-bold text-red-400">{session.effectiveWPM} WPM</span>{' '}
-                      <span className="opacity-60">/ {session.averageTargetWPM} target</span>
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-xs font-semibold">
-                      {session.retentionScorePercentage !== undefined ? (
+        {/* Per-Document Completion Breakdown Table */}
+        <div className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-red-500" />
+              <div>
+                <h3 className="text-base font-bold tracking-tight">Per-Document Completion Breakdown</h3>
+                <p className="text-xs opacity-65">
+                  Progress percentage and estimated time remaining at your current Effective WPM
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {documentRows.length === 0 ? (
+            <p className="text-sm opacity-60 py-4 text-center">
+              No documents in library yet. Upload or select a text to track per-document progress.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-800/60 text-xs uppercase opacity-60">
+                    <th className="py-2.5 pr-4">Document</th>
+                    <th className="py-2.5 px-4">Words</th>
+                    <th className="py-2.5 px-4">Progress</th>
+                    <th className="py-2.5 px-4">Est. Remaining</th>
+                    <th className="py-2.5 pl-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-800/60">
+                  {documentRows.map((row) => (
+                    <tr key={row.id} className="hover:bg-white/[0.02] transition">
+                      <td className="py-3 pr-4 font-medium">
+                        <div className="flex items-center gap-2">
+                          {row.completed ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                          ) : (
+                            <BookOpen className="w-4 h-4 opacity-50 shrink-0" />
+                          )}
+                          <span className="truncate max-w-xs">{row.title}</span>
+                          <span className="text-[10px] uppercase px-2 py-0.5 rounded-full border border-neutral-800/60 bg-neutral-800/60 opacity-80">
+                            {row.sourceType}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs opacity-80">
+                        {row.currentWordIndex.toLocaleString()} / {row.totalWords.toLocaleString()}
+                      </td>
+                      <td className="py-3 px-4 w-48">
+                        <div className="flex items-center gap-2">
+                          <div className="w-full h-2 rounded-full bg-neutral-800/80 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                row.completed ? 'bg-emerald-500' : 'bg-red-500'
+                              }`}
+                              style={{ width: `${row.progressPercentage}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-mono w-10 text-right">
+                            {row.progressPercentage}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-xs opacity-80 font-mono">{row.etaLabel}</td>
+                      <td className="py-3 pl-4 text-right">
+                        {(onSelectDocument || onResumeDocument) && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDoc(row.id)}
+                            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-2xl bg-red-500/15 text-red-400 border border-neutral-800/60 hover:bg-red-500 hover:text-white transition"
+                          >
+                            <Play className="w-3.5 h-3.5" />
+                            <span>{row.completed ? 'Review' : 'Resume'}</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Recent Reading Sessions Log */}
+        <div className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-base font-bold tracking-tight">Recent Reading Sessions</h3>
+              <p className="text-xs opacity-65">
+                Verified active reading sessions (accidental micro-sessions &lt;3s or &lt;10 words filtered out)
+              </p>
+            </div>
+            <span className="text-xs opacity-60 font-mono">{sessions.length} total sessions</span>
+          </div>
+
+          {recentSessions.length === 0 ? (
+            <p className="text-sm opacity-60 py-4 text-center">
+              No completed reading sessions recorded yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-800/60 text-xs uppercase opacity-60">
+                    <th className="py-2.5 pr-4">Document / Session</th>
+                    <th className="py-2.5 px-4">Words Read</th>
+                    <th className="py-2.5 px-4">Active Time</th>
+                    <th className="py-2.5 px-4">Effective / Target WPM</th>
+                    <th className="py-2.5 px-4 text-right">Retention</th>
+                    <th className="py-2.5 pl-4 text-right">Stability Score</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-800/60">
+                  {recentSessions.map((session) => (
+                    <tr key={session.sessionId} className="hover:bg-white/[0.02] transition">
+                      <td className="py-2.5 pr-4">
+                        <button
+                          type="button"
+                          onClick={() => setInspectedSession(session)}
+                          className="min-h-[44px] min-w-[44px] text-left inline-flex items-center gap-2 group"
+                        >
+                          <div>
+                            <div className="font-medium truncate max-w-xs group-hover:text-red-400 transition-colors">
+                              {session.documentTitle || `Document ${session.documentId}`}
+                            </div>
+                            <div className="text-xs opacity-55">
+                              {new Date(session.startTime).toLocaleString()}
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 shrink-0" />
+                        </button>
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-xs">
+                        {session.wordsRead.toLocaleString()} words
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-xs">
+                        {formatDurationShort(session.activeDurationMs)}
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-xs">
+                        <span className="font-bold text-red-400">{session.effectiveWPM} WPM</span>{' '}
+                        <span className="opacity-60">/ {session.averageTargetWPM} target</span>
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono text-xs font-semibold">
+                        {session.retentionScorePercentage !== undefined ? (
+                          <span
+                            className={`px-2 py-0.5 rounded-full ${
+                              session.retentionScorePercentage >= 75
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : session.retentionScorePercentage >= 50
+                                  ? 'bg-amber-500/15 text-amber-400'
+                                  : 'bg-red-500/15 text-red-400'
+                            }`}
+                          >
+                            {session.retentionScorePercentage}%
+                          </span>
+                        ) : (
+                          <span className="opacity-40">—</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pl-4 text-right font-mono text-xs font-semibold">
                         <span
                           className={`px-2 py-0.5 rounded-full ${
-                            session.retentionScorePercentage >= 75
+                            session.comprehensionStabilityScore >= 90
                               ? 'bg-emerald-500/15 text-emerald-400'
-                              : session.retentionScorePercentage >= 50
+                              : session.comprehensionStabilityScore >= 75
                                 ? 'bg-amber-500/15 text-amber-400'
                                 : 'bg-red-500/15 text-red-400'
                           }`}
                         >
-                          {session.retentionScorePercentage}%
+                          {session.comprehensionStabilityScore}%
                         </span>
-                      ) : (
-                        <span className="opacity-40">—</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 pl-4 text-right font-mono text-xs font-semibold">
-                      <span
-                        className={`px-2 py-0.5 rounded-full ${
-                          session.comprehensionStabilityScore >= 90
-                            ? 'bg-emerald-500/15 text-emerald-400'
-                            : session.comprehensionStabilityScore >= 75
-                              ? 'bg-amber-500/15 text-amber-400'
-                              : 'bg-red-500/15 text-red-400'
-                        }`}
-                      >
-                        {session.comprehensionStabilityScore}%
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Post-Reading Retention Quiz Log */}
-      <div
-        className="rounded-xl border border-current/10 bg-current/[0.03] p-5"
-        data-testid="analytics-retention-section"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Brain className="w-5 h-5 text-emerald-400" />
-            <div>
-              <h3 className="text-base font-bold">Retention Quiz &amp; Recall History</h3>
-              <p className="text-xs opacity-65">
-                Every completed retention check and takeaway note logged automatically
-              </p>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
-          <span className="text-xs opacity-60 font-mono">
-            {sortedQuizResults.length} logged
-          </span>
+          )}
         </div>
 
-        {sortedQuizResults.length === 0 ? (
-          <p className="text-sm opacity-60 py-4 text-center">
-            No retention quizzes completed yet. Finish a reading or click Quiz on the stage to log recall analytics.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {sortedQuizResults.slice(0, 20).map((quiz) => {
-              const isExpanded = expandedQuizId === quiz.quizId;
-              return (
-                <div
-                  key={quiz.quizId}
-                  className="rounded-lg border border-current/10 bg-current/[0.02] p-3.5"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-semibold text-sm truncate">
-                        {quiz.documentTitle}
+        {/* Post-Reading Retention Quiz Log */}
+        <div
+          className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-5"
+          data-testid="analytics-retention-section"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Brain className="w-5 h-5 text-emerald-400" />
+              <div>
+                <h3 className="text-base font-bold tracking-tight">Retention Quiz &amp; Recall History</h3>
+                <p className="text-xs opacity-65">
+                  Every completed retention check and takeaway note logged automatically
+                </p>
+              </div>
+            </div>
+            <span className="text-xs opacity-60 font-mono">
+              {sortedQuizResults.length} logged
+            </span>
+          </div>
+
+          {sortedQuizResults.length === 0 ? (
+            <p className="text-sm opacity-60 py-4 text-center">
+              No retention quizzes completed yet. Finish a reading or click Quiz on the stage to log recall analytics.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {sortedQuizResults.slice(0, 20).map((quiz) => {
+                const isExpanded = expandedQuizId === quiz.quizId;
+                return (
+                  <div
+                    key={quiz.quizId}
+                    className="rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 p-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm tracking-tight truncate">
+                          {quiz.documentTitle}
+                        </div>
+                        <div className="text-xs opacity-60 mt-0.5">
+                          {new Date(quiz.timestamp).toLocaleString()} &bull; {quiz.readingWPM} WPM ({quiz.effectiveWPM} eff.) &bull; {formatDurationShort(quiz.durationMs)} quiz time
+                        </div>
                       </div>
-                      <div className="text-xs opacity-60 mt-0.5">
-                        {new Date(quiz.timestamp).toLocaleString()} &bull; {quiz.readingWPM} WPM ({quiz.effectiveWPM} eff.) &bull; {formatDurationShort(quiz.durationMs)} quiz time
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${
-                          quiz.scorePercentage >= 75
-                            ? 'bg-emerald-500/15 text-emerald-400'
-                            : quiz.scorePercentage >= 50
-                              ? 'bg-amber-500/15 text-amber-400'
-                              : 'bg-red-500/15 text-red-400'
-                        }`}
-                      >
-                        {quiz.scorePercentage}% ({quiz.correctAnswers}/{quiz.totalQuestions})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedQuizId(isExpanded ? null : quiz.quizId)
-                        }
-                        className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-current/15 opacity-75 hover:opacity-100"
-                      >
-                        <span>{isExpanded ? 'Hide Q&A' : 'Review Q&A'}</span>
-                        {isExpanded ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {quiz.keyTakeaway && (
-                    <div className="mt-2 text-xs px-3 py-2 rounded bg-current/[0.03] border border-current/10">
-                      <span className="font-semibold opacity-75">Key Takeaway: </span>
-                      <span className="italic opacity-90">&ldquo;{quiz.keyTakeaway}&rdquo;</span>
-                    </div>
-                  )}
-
-                  {isExpanded && quiz.answers.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-current/10 space-y-2">
-                      {quiz.answers.map((ans, idx) => (
-                        <div
-                          key={`${quiz.quizId}_${ans.questionId}_${idx}`}
-                          className="text-xs flex items-start gap-2"
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold ${
+                            quiz.scorePercentage >= 75
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : quiz.scorePercentage >= 50
+                                ? 'bg-amber-500/15 text-amber-400'
+                                : 'bg-red-500/15 text-red-400'
+                          }`}
                         >
-                          {ans.isCorrect ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          {quiz.scorePercentage}% ({quiz.correctAnswers}/{quiz.totalQuestions})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedQuizId(isExpanded ? null : quiz.quizId)
+                          }
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 opacity-85 hover:opacity-100 transition"
+                        >
+                          <span>{isExpanded ? 'Hide Q&A' : 'Review Q&A'}</span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
                           ) : (
-                            <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                            <ChevronDown className="w-3.5 h-3.5" />
                           )}
-                          <div className="min-w-0">
-                            <div className="font-medium opacity-90">{ans.prompt}</div>
-                            <div className="opacity-70 mt-0.5">
-                              Your answer: <strong>{ans.selectedAnswer}</strong>
-                              {!ans.isCorrect && (
-                                <>
-                                  {' '}&bull; Correct: <strong className="text-emerald-400">{ans.correctAnswer}</strong>
-                                </>
-                              )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {quiz.keyTakeaway && (
+                      <div className="mt-2.5 text-xs px-3.5 py-2.5 rounded-xl bg-neutral-950/50 border border-neutral-800/60">
+                        <span className="font-semibold opacity-75">Key Takeaway: </span>
+                        <span className="italic opacity-90">&ldquo;{quiz.keyTakeaway}&rdquo;</span>
+                      </div>
+                    )}
+
+                    {isExpanded && quiz.answers.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-neutral-800/60 space-y-2">
+                        {quiz.answers.map((ans, idx) => (
+                          <div
+                            key={`${quiz.quizId}_${ans.questionId}_${idx}`}
+                            className="text-xs flex items-start gap-2"
+                          >
+                            {ans.isCorrect ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                            ) : (
+                              <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-medium opacity-90">{ans.prompt}</div>
+                              <div className="opacity-70 mt-0.5">
+                                Your answer: <strong>{ans.selectedAnswer}</strong>
+                                {!ans.isCorrect && (
+                                  <>
+                                    {' '}&bull; Correct: <strong className="text-emerald-400">{ans.correctAnswer}</strong>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Native iOS Modal Slide-Up Sheet when inspecting an individual session */}
+      {inspectedSession && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-sm"
+          onClick={() => setInspectedSession(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Session Telemetry Inspector Sheet"
+        >
+          <div
+            className="w-full max-w-lg mx-auto backdrop-blur-md bg-neutral-900/80 rounded-t-3xl border-t border-neutral-800/60 p-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 bg-neutral-600 rounded-full mx-auto my-2" />
+            <div className="flex items-center justify-between border-b border-neutral-800/60 pb-3">
+              <div>
+                <span className="text-[11px] uppercase tracking-wider font-semibold text-red-400">
+                  Telemetry Detail Sheet
+                </span>
+                <h3 className="text-base font-bold tracking-tight">
+                  {inspectedSession.documentTitle || `Document ${inspectedSession.documentId}`}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectedSession(null)}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-neutral-800/60 bg-neutral-800/60"
+                aria-label="Close session inspector"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 rounded-2xl border border-neutral-800/60 bg-neutral-950/60">
+                <div className="opacity-60">Effective WPM</div>
+                <div className="text-lg font-bold font-mono mt-0.5 text-red-400">
+                  {inspectedSession.effectiveWPM} WPM
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl border border-neutral-800/60 bg-neutral-950/60">
+                <div className="opacity-60">Target / Peak WPM</div>
+                <div className="text-lg font-bold font-mono mt-0.5">
+                  {inspectedSession.averageTargetWPM} / {inspectedSession.peakWPM}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl border border-neutral-800/60 bg-neutral-950/60">
+                <div className="opacity-60">Forward / Rewound</div>
+                <div className="text-base font-bold font-mono mt-0.5">
+                  {inspectedSession.forwardWords} / {inspectedSession.rewoundWords}w
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl border border-neutral-800/60 bg-neutral-950/60">
+                <div className="opacity-60">Comprehension Lock</div>
+                <div className="text-base font-bold font-mono mt-0.5 text-emerald-400">
+                  {inspectedSession.comprehensionStabilityScore}%
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

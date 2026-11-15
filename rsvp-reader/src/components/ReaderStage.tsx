@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ChapterBoundary,
   DisplayChunk,
@@ -24,9 +24,12 @@ import {
   Bookmark as BookmarkIcon,
   Brain,
   Crosshair,
+  Minus,
   Play,
+  Plus,
   RotateCcw,
   Sparkles,
+  Type,
 } from 'lucide-react';
 
 export interface ReaderStageProps {
@@ -459,6 +462,8 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
   onTouchEnd,
   theatreModeActive = false,
 }) => {
+  const [fontPopoverOpen, setFontPopoverOpen] = useState(false);
+
   const palette = THEME_PALETTES[settings.activeTheme] ?? THEME_PALETTES['oled-dark'];
   const orpColor = settings.orpHighlightEnabled
     ? settings.orpAccentColor || palette.orpAccent
@@ -610,7 +615,7 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
 
   return (
     <div
-      className="relative flex-1 flex flex-col items-center justify-center select-none overflow-hidden cursor-pointer"
+      className="relative flex-1 flex flex-col items-center justify-center select-none overflow-hidden cursor-pointer pt-20 pb-6 px-3 sm:px-6"
       onClick={handleStageClick}
       onWheel={onWheel}
       onTouchStart={onTouchStart}
@@ -620,32 +625,47 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
       aria-label="RSVP Reader Stage"
       data-testid="reader-stage"
     >
-      {/* Top Floating Telemetry HUD & Chapter Indicator */}
+      {/* Top Floating Acrylic Telemetry HUD & Chapter Indicator */}
       {settings.showTelemetryHUD && (
         <div
-          className={`absolute top-4 inset-x-6 flex items-center justify-between text-xs transition-opacity duration-300 pointer-events-none ${
-            theatreModeActive ? 'opacity-20' : 'opacity-80'
+          data-no-stage-toggle="true"
+          onClick={(e) => e.stopPropagation()}
+          className={`absolute top-3 inset-x-3 sm:inset-x-6 z-20 flex items-center justify-between gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-lg text-xs transition-all duration-300 ${
+            theatreModeActive ? 'opacity-20 pointer-events-none' : 'opacity-95'
           }`}
-          style={{ color: palette.textMuted }}
+          style={{
+            color: palette.textMuted,
+            borderColor: palette.borderColor,
+          }}
+          data-testid="reader-floating-hud"
         >
-          <div className="flex items-center gap-3 truncate max-w-[60%]">
+          <div className="flex items-center gap-2 truncate max-w-[52%] sm:max-w-[60%]">
             {documentTitle && (
-              <span className="font-medium truncate" style={{ color: palette.textPrimary }}>
+              <span
+                className="font-semibold truncate text-xs sm:text-sm tracking-tight"
+                style={{ color: palette.textPrimary }}
+              >
                 {documentTitle}
               </span>
             )}
             {currentChapter && (
-              <>
-                <span className="opacity-40">•</span>
-                <span className="truncate">{currentChapter.title}</span>
-              </>
+              <span
+                className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 truncate text-[11px] font-medium"
+                style={{
+                  borderColor: palette.borderColor,
+                  color: palette.textPrimary,
+                }}
+                data-testid="hud-chapter-badge"
+              >
+                {currentChapter.title}
+              </span>
             )}
           </div>
 
-          <div className="flex items-center gap-4 pointer-events-auto">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto">
             {activeHasAsterisk && (
               <span
-                className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border"
+                className="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-semibold border backdrop-blur-md bg-neutral-900/80 border-neutral-800/60"
                 style={{
                   borderColor: orpColor,
                   backgroundColor: `${orpColor}18`,
@@ -658,7 +678,7 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
             )}
             {activeHasExtraPeriodComma && (
               <span
-                className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border"
+                className="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-semibold border backdrop-blur-md bg-neutral-900/80 border-neutral-800/60"
                 style={{
                   borderColor: orpColor,
                   backgroundColor: `${orpColor}18`,
@@ -671,10 +691,9 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
             )}
             {settings.bionicModeEnabled && (
               <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border"
+                className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60"
                 style={{
                   borderColor: palette.borderColor,
-                  backgroundColor: palette.bgElevated,
                   color: palette.textPrimary,
                 }}
               >
@@ -684,38 +703,130 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
             )}
             {settings.chunkSize > 1 && (
               <span
-                className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border"
+                className="hidden md:inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-medium backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60"
                 style={{
                   borderColor: palette.borderColor,
-                  backgroundColor: palette.bgElevated,
                   color: palette.textPrimary,
                 }}
               >
                 {settings.chunkSize}-Word Chunk
               </span>
             )}
-            <span className="font-mono tabular-nums">
-              {telemetry.currentWPM} <span className="opacity-60">WPM</span>
+            <span className="font-mono tabular-nums text-xs font-semibold px-1.5">
+              {telemetry.currentWPM} <span className="opacity-60 font-normal">WPM</span>
               {telemetry.state === 'PLAYING' &&
                 telemetry.effectiveInstantWPM > 0 &&
                 telemetry.effectiveInstantWPM !== telemetry.currentWPM && (
-                  <span className="ml-1.5 opacity-60">
+                  <span className="ml-1 opacity-60 hidden sm:inline">
                     (eff. {Math.round(telemetry.effectiveInstantWPM)})
                   </span>
                 )}
             </span>
+
+            {/* iOS Typography "Aa" Font-Size Popover Trigger */}
+            {onUpdateSettings && (
+              <div className="relative">
+                <button
+                  type="button"
+                  data-testid="reader-font-toggle-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFontPopoverOpen((prev) => !prev);
+                  }}
+                  title="Adjust Reading Font Size (Aa)"
+                  aria-expanded={fontPopoverOpen}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 px-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 font-semibold transition-all active:scale-95"
+                  style={{
+                    borderColor: fontPopoverOpen ? orpColor : palette.borderColor,
+                    color: fontPopoverOpen ? orpColor : palette.textPrimary,
+                  }}
+                >
+                  <Type className="w-4 h-4" />
+                  <span className="text-[11px] font-mono">{settings.fontSizePx}</span>
+                </button>
+
+                {fontPopoverOpen && (
+                  <div
+                    data-testid="reader-font-popover"
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute right-0 mt-2 w-60 p-3 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-2xl z-30 flex flex-col gap-2.5"
+                    style={{
+                      borderColor: palette.borderColor,
+                      color: palette.textPrimary,
+                    }}
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider opacity-70">
+                      <span>Stage Typography</span>
+                      <span className="font-mono">{settings.fontSizePx}px</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        data-testid="reader-font-decrease-btn"
+                        onClick={() =>
+                          onUpdateSettings({
+                            fontSizePx: Math.max(24, settings.fontSizePx - 4),
+                          })
+                        }
+                        className="min-h-[44px] min-w-[44px] flex-1 inline-flex items-center justify-center gap-1 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs font-semibold active:scale-95 transition-transform"
+                        style={{ borderColor: palette.borderColor }}
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                        <span>A-</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="reader-font-increase-btn"
+                        onClick={() =>
+                          onUpdateSettings({
+                            fontSizePx: Math.min(96, settings.fontSizePx + 4),
+                          })
+                        }
+                        className="min-h-[44px] min-w-[44px] flex-1 inline-flex items-center justify-center gap-1 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs font-semibold active:scale-95 transition-transform"
+                        style={{ borderColor: palette.borderColor }}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>A+</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {onOpenQuiz && telemetry.totalWords > 0 && (
+              <button
+                type="button"
+                data-testid="reader-quiz-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenQuiz();
+                }}
+                title="Take Retention Quiz"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 px-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
+                style={{
+                  borderColor: palette.borderColor,
+                  color: palette.textPrimary,
+                }}
+              >
+                <Brain className="w-4 h-4" style={{ color: orpColor }} />
+              </button>
+            )}
+
             {onToggleBookmark && (
               <button
                 type="button"
+                data-testid="stage-bookmark-btn"
                 onClick={(e) => {
                   e.stopPropagation();
                   onToggleBookmark();
                 }}
                 title={isBookmarked ? 'Remove bookmark (B)' : 'Bookmark this word (B)'}
-                className="p-1.5 rounded-md transition-colors hover:opacity-100"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
+                  borderColor: isBookmarked ? orpColor : palette.borderColor,
                   color: isBookmarked ? orpColor : palette.textMuted,
-                  backgroundColor: isBookmarked ? `${orpColor}18` : 'transparent',
+                  backgroundColor: isBookmarked ? `${orpColor}18` : undefined,
                 }}
               >
                 <BookmarkIcon
@@ -730,7 +841,7 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
 
       {/* Fixed Zero-CLS Focal Reticle Container */}
       <div
-        className="relative w-full max-w-5xl px-4 flex flex-col items-center justify-center"
+        className="relative w-full max-w-5xl px-4 flex flex-col items-center justify-center my-auto"
         style={{ height: '240px' }}
         data-testid="rsvp-stage-box"
       >
@@ -865,10 +976,16 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
         )}
       </div>
 
-      {/* State Overlays: Paused / Finished / Scrubbing hint */}
-      <div className="min-h-10 flex flex-wrap items-center justify-center gap-2 px-4">
+      {/* State Overlays: Paused / Finished Post-Reading Quiz Card / Scrubbing hint */}
+      <div className="min-h-[48px] flex flex-wrap items-center justify-center gap-2.5 px-4">
         {telemetry.state === 'FINISHED' && (
-          <>
+          <div
+            data-no-stage-toggle="true"
+            onClick={(e) => e.stopPropagation()}
+            className="flex flex-wrap items-center justify-center gap-2.5 p-2.5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-xl"
+            style={{ borderColor: palette.borderColor }}
+            data-testid="post-reading-quiz-card"
+          >
             {onOpenQuiz && telemetry.totalWords > 0 && (
               <button
                 type="button"
@@ -877,12 +994,12 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
                   e.stopPropagation();
                   onOpenQuiz();
                 }}
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-white transition-transform active:scale-95 shadow-sm"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold text-white transition-transform active:scale-95 shadow-sm"
                 style={{
                   backgroundColor: orpColor,
                 }}
               >
-                <Brain className="w-3.5 h-3.5" />
+                <Brain className="w-4 h-4" />
                 Take Retention Quiz
               </button>
             )}
@@ -893,37 +1010,39 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
                 controls.restart();
                 controls.play();
               }}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium border transition-transform active:scale-95"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-transform active:scale-95"
               style={{
                 borderColor: orpColor,
                 backgroundColor: `${orpColor}15`,
                 color: palette.textPrimary,
               }}
             >
-              <RotateCcw className="w-3.5 h-3.5" style={{ color: orpColor }} />
-              Finished reading — Click or press R to read again
+              <RotateCcw className="w-4 h-4" style={{ color: orpColor }} />
+              Finished reading — Tap or press R to read again
             </button>
-          </>
+          </div>
         )}
 
         {(telemetry.state === 'IDLE' || telemetry.state === 'PAUSED') &&
           telemetry.totalWords > 0 && (
             <div
-              className="inline-flex items-center gap-2 text-xs opacity-60 transition-opacity hover:opacity-90"
-              style={{ color: palette.textMuted }}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs opacity-75 transition-opacity hover:opacity-100"
+              style={{
+                color: palette.textMuted,
+                borderColor: palette.borderColor,
+              }}
             >
-              <Play className="w-3 h-3" />
-              <span>Press Space or click anywhere to play • C for context</span>
+              <Play className="w-3.5 h-3.5" style={{ color: orpColor }} />
+              <span>Tap stage or Space to play • C for context</span>
             </div>
           )}
 
         {telemetry.state === 'SCRUBBING' && (
           <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs font-mono"
             style={{
-              backgroundColor: palette.bgElevated,
               color: orpColor,
-              border: `1px solid ${palette.borderColor}`,
+              borderColor: palette.borderColor,
             }}
           >
             Scrubbing • Word {telemetry.currentWordIndex + 1} of {telemetry.totalWords}
@@ -937,23 +1056,23 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
           data-no-stage-toggle="true"
           data-testid="focus-efficiency-bar"
           onClick={(e) => e.stopPropagation()}
-          className={`mt-2 px-4 flex flex-wrap items-center justify-center gap-1.5 max-w-4xl transition-all duration-300 ${
+          className={`mt-2 px-3 py-1.5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 flex flex-wrap items-center justify-center gap-1.5 max-w-4xl transition-all duration-300 ${
             theatreModeActive
               ? 'opacity-0 pointer-events-none translate-y-2'
-              : 'opacity-90 hover:opacity-100'
+              : 'opacity-95 hover:opacity-100'
           }`}
+          style={{ borderColor: palette.borderColor }}
         >
           {/* Reticle Quick Selector */}
           <label
-            className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 px-3 py-1.5 text-xs font-medium"
             style={{
               borderColor: palette.borderColor,
-              backgroundColor: palette.bgElevated,
               color: palette.textMuted,
             }}
             title="Select Reticle Guide Style"
           >
-            <Crosshair className="w-3 h-3" style={{ color: orpColor }} />
+            <Crosshair className="w-3.5 h-3.5" style={{ color: orpColor }} />
             <span className="hidden sm:inline">Reticle:</span>
             <select
               aria-label="Quick Reticle Style"
@@ -964,7 +1083,7 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
                   reticleGuideStyle: e.target.value as ReticleStyle,
                 })
               }
-              className="bg-transparent focus:outline-none cursor-pointer font-semibold"
+              className="bg-transparent focus:outline-none cursor-pointer font-semibold min-h-[36px]"
               style={{ color: palette.textPrimary }}
             >
               {RETICLE_STYLE_OPTIONS.map((option) => (
@@ -990,10 +1109,10 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
                 aria-pressed={active}
                 data-testid={`quick-toggle-${tool.key}`}
                 onClick={() => onUpdateSettings({ [tool.key]: !active })}
-                className="rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 px-3 py-1.5 text-xs font-medium transition-all active:scale-95"
                 style={{
                   borderColor: active ? orpColor : palette.borderColor,
-                  backgroundColor: active ? `${orpColor}1A` : palette.bgElevated,
+                  backgroundColor: active ? `${orpColor}1A` : undefined,
                   color: active ? palette.textPrimary : palette.textMuted,
                 }}
               >
@@ -1013,14 +1132,14 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
                 orpHighlightEnabled: !settings.orpHighlightEnabled,
               })
             }
-            className="rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 px-3 py-1.5 text-xs font-medium transition-all active:scale-95"
             style={{
               borderColor: settings.orpHighlightEnabled
                 ? orpColor
                 : palette.borderColor,
               backgroundColor: settings.orpHighlightEnabled
                 ? `${orpColor}1A`
-                : palette.bgElevated,
+                : undefined,
               color: settings.orpHighlightEnabled
                 ? palette.textPrimary
                 : palette.textMuted,
@@ -1038,14 +1157,14 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
                 bionicModeEnabled: !settings.bionicModeEnabled,
               })
             }
-            className="rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 px-3 py-1.5 text-xs font-medium transition-all active:scale-95"
             style={{
               borderColor: settings.bionicModeEnabled
                 ? orpColor
                 : palette.borderColor,
               backgroundColor: settings.bionicModeEnabled
                 ? `${orpColor}1A`
-                : palette.bgElevated,
+                : undefined,
               color: settings.bionicModeEnabled
                 ? palette.textPrimary
                 : palette.textMuted,
@@ -1059,14 +1178,14 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
               title="Launch Retention Quiz & Log Comprehension Score"
               data-testid="quick-open-quiz-btn"
               onClick={onOpenQuiz}
-              className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
               style={{
                 borderColor: orpColor,
                 backgroundColor: `${orpColor}18`,
                 color: palette.textPrimary,
               }}
             >
-              <Brain className="w-3 h-3" style={{ color: orpColor }} />
+              <Brain className="w-3.5 h-3.5" style={{ color: orpColor }} />
               Quiz
             </button>
           )}
