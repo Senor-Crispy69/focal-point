@@ -1381,6 +1381,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() =>
                       handlePatch({
                         activeTheme: theme.id as ThemeId,
+                        orpAccentColor: theme.defaultOrpHex,
                       })
                     }
                     data-testid={`theme-card-${theme.id}`}

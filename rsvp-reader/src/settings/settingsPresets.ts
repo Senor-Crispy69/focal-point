@@ -206,7 +206,7 @@ export const THEME_METADATA: readonly {
     name: 'OLED Dark',
     description: 'True #000000 black for zero halo and maximum contrast',
     bgHex: '#000000',
-    textHex: '#E5E5E5',
+    textHex: '#FFFFFF',
     defaultOrpHex: '#FF3B30',
   },
   {
@@ -214,8 +214,8 @@ export const THEME_METADATA: readonly {
     name: 'Soft Dark',
     description: 'Low-glare charcoal slate with warm amber focal highlight',
     bgHex: '#121212',
-    textHex: '#D4D4D8',
-    defaultOrpHex: '#F59E0B',
+    textHex: '#FFFFFF',
+    defaultOrpHex: '#FBBF24',
   },
   {
     id: 'sepia',
@@ -230,8 +230,8 @@ export const THEME_METADATA: readonly {
     name: 'High-Contrast Light',
     description: 'Daylight studio white with deep ink typography',
     bgHex: '#FFFFFF',
-    textHex: '#111827',
-    defaultOrpHex: '#DC2626',
+    textHex: '#000000',
+    defaultOrpHex: '#991B1B',
   },
 ];
 

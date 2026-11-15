@@ -1348,16 +1348,73 @@ describe('10. iOS HIG Native UI & Ergonomics Render Verification', () => {
     expect(transportHtml).toContain('hidden pointer-events-none');
   });
 
-  it('enforces high-contrast readable typography for Sepia Warm theme on laptop displays', () => {
+  it('enforces high-contrast readable typography across all themes on laptop and mobile displays', () => {
+    // 1. OLED Dark
+    const oled = THEME_PALETTES['oled-dark'];
+    expect(oled.bgPrimary).toBe('#000000');
+    expect(oled.textPrimary).toBe('#FFFFFF');
+    expect(oled.textMuted).toBe('#A1A1AA');
+    expect(oled.orpAccent).toBe('#FF3B30');
+
+    // 2. Soft Dark
+    const softDark = THEME_PALETTES['soft-dark'];
+    expect(softDark.bgPrimary).toBe('#121212');
+    expect(softDark.textPrimary).toBe('#FFFFFF');
+    expect(softDark.textMuted).toBe('#A1A1AA');
+    expect(softDark.orpAccent).toBe('#FBBF24');
+
+    // 3. Sepia Warm
     const sepia = THEME_PALETTES['sepia'];
     expect(sepia.bgPrimary).toBe('#F4ECD8');
     expect(sepia.textPrimary).toBe('#18110B');
     expect(sepia.textMuted).toBe('#544432');
     expect(sepia.orpAccent).toBe('#991B1B');
 
-    const sepiaMeta = THEME_METADATA.find((t) => t.id === 'sepia');
-    expect(sepiaMeta?.textHex).toBe('#18110B');
-    expect(sepiaMeta?.defaultOrpHex).toBe('#991B1B');
+    // 4. High-Contrast Light
+    const highContrast = THEME_PALETTES['high-contrast-light'];
+    expect(highContrast.bgPrimary).toBe('#FFFFFF');
+    expect(highContrast.textPrimary).toBe('#000000');
+    expect(highContrast.textMuted).toBe('#374151');
+    expect(highContrast.orpAccent).toBe('#991B1B');
+
+    // Verify metadata mirrors high-contrast specs
+    expect(THEME_METADATA.find((t) => t.id === 'oled-dark')?.textHex).toBe('#FFFFFF');
+    expect(THEME_METADATA.find((t) => t.id === 'soft-dark')?.textHex).toBe('#FFFFFF');
+    expect(THEME_METADATA.find((t) => t.id === 'sepia')?.textHex).toBe('#18110B');
+    expect(THEME_METADATA.find((t) => t.id === 'high-contrast-light')?.textHex).toBe('#000000');
+
+    // Verify ReaderStage renders with tracking-normal and open letter spacing for legibility
+    const sampleDoc = BUILT_IN_SAMPLE_DOCUMENTS[0];
+    const payload = tokenizeDocument(sampleDoc);
+    const displayChunk = buildDisplayChunk(payload.tokens, 0, 1);
+
+    const telemetry = {
+      state: 'PAUSED' as const,
+      currentWordIndex: 0,
+      totalWords: payload.totalWords,
+      progressPercentage: 0,
+      currentWPM: 350,
+      effectiveInstantWPM: 350,
+      estimatedTimeRemainingMs: 60000,
+      elapsedSessionTimeMs: 5000,
+      activeToken: payload.tokens[0],
+      activeChunk: displayChunk,
+    };
+
+    const stageHtml = renderToStaticMarkup(
+      React.createElement(ReaderStage, {
+        telemetry,
+        controls: noopControls,
+        settings: {
+          ...DEFAULT_RSVP_SETTINGS,
+          activeTheme: 'soft-dark',
+        },
+        tokens: payload.tokens,
+      })
+    );
+
+    expect(stageHtml).toContain('tracking-normal');
+    expect(stageHtml).toContain('letter-spacing:0.01em');
   });
 });
 

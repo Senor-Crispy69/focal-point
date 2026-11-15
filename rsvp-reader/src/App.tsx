@@ -445,9 +445,15 @@ export const App: React.FC = () => {
     });
   }, [settings.activeTheme, updateSettings]);
 
+  const isLightTheme =
+    settings.activeTheme === 'sepia' ||
+    settings.activeTheme === 'high-contrast-light';
   const palette =
     THEME_PALETTES[settings.activeTheme] ?? THEME_PALETTES['oled-dark'];
-  const orpColor = settings.orpAccentColor || palette.orpAccent;
+  const orpColor =
+    isLightTheme && settings.orpAccentColor === '#FF3B30'
+      ? palette.orpAccent
+      : settings.orpAccentColor || palette.orpAccent;
 
   return (
     <ThemeProvider

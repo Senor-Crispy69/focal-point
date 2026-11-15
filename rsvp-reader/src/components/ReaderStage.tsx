@@ -388,7 +388,7 @@ function renderPrefixWithBionic(
     return (
       <>
         {boldPart && <strong className="font-bold opacity-100">{boldPart}</strong>}
-        {normalPart && <span className="opacity-95">{normalPart}</span>}
+        {normalPart && <span className="opacity-100">{normalPart}</span>}
       </>
     );
   }
@@ -401,7 +401,7 @@ function renderPrefixWithBionic(
     return (
       <React.Fragment key={idx}>
         <strong className="font-bold opacity-100">{part.slice(0, boldCount)}</strong>
-        <span className="opacity-95">{part.slice(boldCount)}</span>
+        <span className="opacity-100">{part.slice(boldCount)}</span>
       </React.Fragment>
     );
   });
@@ -427,7 +427,7 @@ function renderSuffixWithBionic(
     return (
       <>
         {boldPart && <strong className="font-bold opacity-100">{boldPart}</strong>}
-        {normalPart && <span className="opacity-95">{normalPart}</span>}
+        {normalPart && <span className="opacity-100">{normalPart}</span>}
       </>
     );
   }
@@ -437,13 +437,13 @@ function renderSuffixWithBionic(
   return parts.map((part, idx) => {
     if (/^\s+$/.test(part) || !part) return <React.Fragment key={idx}>{part}</React.Fragment>;
     if (idx === 0) {
-      return <span key={idx} className="opacity-95">{part}</span>;
+      return <span key={idx} className="opacity-100">{part}</span>;
     }
     const boldCount = Math.max(1, Math.ceil(part.length * 0.4));
     return (
       <React.Fragment key={idx}>
         <strong className="font-bold opacity-100">{part.slice(0, boldCount)}</strong>
-        <span className="opacity-95">{part.slice(boldCount)}</span>
+        <span className="opacity-100">{part.slice(boldCount)}</span>
       </React.Fragment>
     );
   });
@@ -471,8 +471,11 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
   const [fontPopoverOpen, setFontPopoverOpen] = useState(false);
 
   const palette = THEME_PALETTES[settings.activeTheme] ?? THEME_PALETTES['oled-dark'];
+  const isLightTheme = settings.activeTheme === 'sepia' || settings.activeTheme === 'high-contrast-light';
   const orpColor = settings.orpHighlightEnabled
-    ? settings.orpAccentColor || palette.orpAccent
+    ? (isLightTheme && settings.orpAccentColor === '#FF3B30'
+        ? palette.orpAccent
+        : (settings.orpAccentColor || palette.orpAccent))
     : palette.textPrimary;
 
   const rawActiveChunk = telemetry.activeChunk;
@@ -921,12 +924,13 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
         {/* Three-Column Fixed Anchor Word Stage (CLS = 0) */}
         {telemetry.totalWords > 0 && activeToken ? (
           <div
-            className="relative z-10 w-full grid items-baseline whitespace-pre leading-none tracking-tight"
+            className="relative z-10 w-full grid items-baseline whitespace-pre leading-none tracking-normal"
             style={{
               gridTemplateColumns: '1fr auto 1fr',
               fontFamily: FONT_FAMILY_CSS[settings.fontFamily] || FONT_FAMILY_CSS['Inter'],
               fontSize: `${settings.fontSizePx}px`,
               fontWeight: settings.fontWeight,
+              letterSpacing: '0.01em',
             }}
             data-testid="orp-word-grid"
           >
