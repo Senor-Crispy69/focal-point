@@ -49,7 +49,10 @@ import { SettingsModal } from './settings';
 import { useAppStore } from './storage';
 import { AnalyticsDashboard, createSessionTracker } from './analytics';
 import { RetentionQuizModal } from './quiz';
-import { subscribeToAuthState } from './firebase/firebaseConfig';
+import {
+  subscribeToAuthState,
+  checkRedirectResult,
+} from './firebase/firebaseConfig';
 import {
   syncUserData,
   syncUserProfileAndSettingsToCloud,
@@ -160,6 +163,11 @@ export const App: React.FC = () => {
 
   // Firebase Auth state listener and initial cloud sync
   useEffect(() => {
+    // Check if returning from a mobile/Safari redirect sign-in
+    checkRedirectResult().catch((err) =>
+      console.warn('[Auth] Check redirect error:', err)
+    );
+
     const unsub = subscribeToAuthState(async (user) => {
       setCurrentUser(user);
       if (user) {
@@ -1130,14 +1138,20 @@ export const App: React.FC = () => {
               — Student at Conestoga High School
             </span>
             <span className="text-stone-600">•</span>
+            {/* Fancy Graphic LinkedIn Pill */}
             <a
               href={MALCOLM_LINKEDIN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-blue-400 hover:text-blue-300 font-medium inline-flex items-center gap-1 transition-colors"
+              className="group relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#0A66C2]/20 via-[#0077B5]/30 to-[#0A66C2]/20 hover:from-[#0A66C2] hover:to-[#0077B5] border border-[#0A66C2]/50 hover:border-[#38bdf8] text-white text-[11px] font-semibold transition-all duration-300 shadow-sm hover:shadow-[0_0_15px_rgba(10,102,194,0.6)] active:scale-95 overflow-hidden"
+              title="Connect with Malcolm Baldwin Jr. on LinkedIn"
             >
-              <span>LinkedIn</span>
-              <ExternalLink className="w-3 h-3" />
+              <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 pointer-events-none" />
+              <svg className="w-3.5 h-3.5 fill-white shrink-0 group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76c-.95 0-1.72.77-1.72 1.72s.77 1.72 1.72 1.72 1.72-.77 1.72-1.72-.77-1.72-1.72-1.72M7.86 18.5V10.13H5.07V18.5h2.79Z" />
+              </svg>
+              <span>Connect on LinkedIn</span>
+              <ExternalLink className="w-3 h-3 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </a>
           </footer>
         )}

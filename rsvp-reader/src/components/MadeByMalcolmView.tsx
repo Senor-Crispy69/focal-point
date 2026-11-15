@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Layers,
   Heart,
+  Award,
 } from 'lucide-react';
 
 interface MadeByMalcolmViewProps {
@@ -37,7 +38,7 @@ export const MadeByMalcolmView: React.FC<MadeByMalcolmViewProps> = ({
       >
         {/* Glow ambient background accents */}
         <div className="absolute -top-32 -right-32 w-72 h-72 bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -left-32 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -left-32 w-72 h-72 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
 
         {/* Close Button */}
         <button
@@ -88,6 +89,77 @@ export const MadeByMalcolmView: React.FC<MadeByMalcolmViewProps> = ({
             readers can achieve speeds from 300 to 1,000+ words per minute while
             preserving deep semantic comprehension and recall.
           </p>
+        </div>
+
+        {/* Fancy Graphic Showcase Card for LinkedIn */}
+        <div className="relative mb-6 rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-[#0A66C2]/20 via-stone-950/90 to-[#0077B5]/15 border border-[#0A66C2]/40 shadow-xl shadow-[#0A66C2]/10 overflow-hidden group hover:border-[#0A66C2]/70 transition-all duration-300">
+          {/* Ambient graphic glow effects */}
+          <div className="absolute -right-10 -top-10 w-44 h-44 bg-[#0A66C2]/25 rounded-full blur-2xl pointer-events-none group-hover:bg-[#0A66C2]/40 transition-all duration-500" />
+          <div className="absolute left-1/4 -bottom-10 w-36 h-36 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
+
+          {/* Background subtle constellation network grid SVG */}
+          <svg
+            className="absolute inset-0 w-full h-full opacity-15 pointer-events-none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <pattern id="network-pattern-malcolm" width="28" height="28" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1" fill="#38bdf8" />
+                <path d="M 2 2 L 28 28 M 28 2 L 2 28" stroke="#0284c7" strokeWidth="0.5" strokeOpacity="0.3" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#network-pattern-malcolm)" />
+          </svg>
+
+          <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+            <div className="flex items-center gap-4">
+              {/* Fancy 3D Layered LinkedIn Emblem Graphic with Ambient Glow */}
+              <div className="relative shrink-0">
+                <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-[#0A66C2] to-[#38BDF8] opacity-80 blur-sm group-hover:opacity-100 transition-opacity" />
+                <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-[#0A66C2] via-[#0077B5] to-[#004182] p-3 shadow-xl flex items-center justify-center border border-white/30 group-hover:scale-105 transition-transform duration-300">
+                  <svg className="w-8 h-8 fill-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" viewBox="0 0 24 24">
+                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76c-.95 0-1.72.77-1.72 1.72s.77 1.72 1.72 1.72 1.72-.77 1.72-1.72-.77-1.72-1.72-1.72M7.86 18.5V10.13H5.07V18.5h2.79Z" />
+                  </svg>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="text-base font-bold text-white tracking-tight">
+                    Malcolm Baldwin Jr.
+                  </h4>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#0A66C2]/30 text-sky-300 border border-[#0A66C2]/50 shadow-sm">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Student at Conestoga High School
+                  </span>
+                </div>
+                <p className="text-xs text-stone-300 mt-1 flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>RSVP Reading Research & Software Architecture</span>
+                </p>
+                <p className="text-[11px] text-stone-400 mt-0.5">
+                  Connect on LinkedIn for collaborative reading research and inquiries.
+                </p>
+              </div>
+            </div>
+
+            {/* Fancy Animated Shimmer LinkedIn Graphic Button */}
+            <a
+              href={MALCOLM_LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative w-full md:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#0A66C2] via-[#0077B5] to-[#0A66C2] text-white font-bold text-xs shadow-lg shadow-[#0A66C2]/30 hover:shadow-[#0A66C2]/60 hover:brightness-110 active:scale-[0.97] transition-all overflow-hidden cursor-pointer group/btn shrink-0 border border-white/20"
+            >
+              {/* Shimmer sweep reflection highlight */}
+              <div className="absolute inset-0 -translate-x-full group-hover/btn:translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1000 ease-in-out pointer-events-none" />
+
+              <svg className="w-4 h-4 fill-white shrink-0 group-hover/btn:scale-110 transition-transform" viewBox="0 0 24 24">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76c-.95 0-1.72.77-1.72 1.72s.77 1.72 1.72 1.72 1.72-.77 1.72-1.72-.77-1.72-1.72-1.72M7.86 18.5V10.13H5.07V18.5h2.79Z" />
+              </svg>
+              <span>Connect on LinkedIn</span>
+              <ExternalLink className="w-3.5 h-3.5 opacity-90 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+            </a>
+          </div>
         </div>
 
         {/* Architecture & Engineering Highlights */}
@@ -142,27 +214,17 @@ export const MadeByMalcolmView: React.FC<MadeByMalcolmViewProps> = ({
           </div>
         </div>
 
-        {/* Footer & LinkedIn Action */}
-        <div className="pt-4 border-t border-stone-800/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-stone-400">
+        {/* Modal Footer */}
+        <div className="pt-4 border-t border-stone-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-400">
+          <div className="flex items-center gap-1.5">
             <span>Engineered with</span>
             <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
             <span>by Malcolm Baldwin</span>
           </div>
 
-          <a
-            href={MALCOLM_LINKEDIN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#0A66C2] hover:bg-[#084e96] active:scale-[0.98] text-white font-medium text-xs shadow-md transition-all cursor-pointer"
-          >
-            {/* LinkedIn SVG Icon */}
-            <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76c-.95 0-1.72.77-1.72 1.72s.77 1.72 1.72 1.72 1.72-.77 1.72-1.72-.77-1.72-1.72-1.72M7.86 18.5V10.13H5.07V18.5h2.79Z" />
-            </svg>
-            <span>Connect on LinkedIn</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-          </a>
+          <div className="text-[11px] text-stone-500">
+            FocalPoint RSVP Engine • Production Release
+          </div>
         </div>
       </div>
     </div>

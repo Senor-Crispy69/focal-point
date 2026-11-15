@@ -6,8 +6,7 @@
         "supportEmail": "harrymaguire713@gmail.com",
         "authorizedRedirectUris": [
           "https://focalpoint-rsvp.firebaseapp.com/__/auth/handler",
-          "https://focalpoint-rsvp.web.app/__/auth/handler",
-          "http://localhost:5173"
+          "https://focalpoint-rsvp.web.app/__/auth/handler"
         ]
       }
     }

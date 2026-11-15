@@ -432,3 +432,4 @@ export async function syncUserData(user: User): Promise<{
     quizCount: loadQuizResults().length,
   };
 }
+

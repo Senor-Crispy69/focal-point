@@ -11,8 +11,14 @@ import {
   ShieldCheck,
   User as UserIcon,
   Sparkles,
+  ExternalLink,
 } from 'lucide-react';
-import { signInWithGoogle, signOutUser } from './firebaseConfig';
+import {
+  signInWithGoogle,
+  signInWithGoogleRedirect,
+  signOutUser,
+  getFriendlyAuthErrorMessage,
+} from './firebaseConfig';
 import type { CloudSyncStatus } from './cloudSyncService';
 
 interface AuthAccountModalProps {
@@ -32,6 +38,7 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
 }) => {
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [isSyncingManual, setIsSyncingManual] = useState(false);
 
   if (!isOpen) return null;
@@ -40,17 +47,28 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
     setAuthError(null);
     setIsAuthenticating(true);
     try {
-      await signInWithGoogle();
-      // On success, trigger initial cloud sync
-      await onTriggerSync();
+      const user = await signInWithGoogle();
+      if (user) {
+        await onTriggerSync();
+        onClose();
+      }
     } catch (err: any) {
       console.error('[Auth] Google sign in error:', err);
-      // Suppress popup closed by user error message to keep it clean
-      if (err?.code !== 'auth/popup-closed-by-user') {
-        setAuthError(err?.message || 'Failed to sign in with Google. Please try again.');
-      }
+      setAuthError(getFriendlyAuthErrorMessage(err));
     } finally {
       setIsAuthenticating(false);
+    }
+  };
+
+  const handleRedirectSignIn = async () => {
+    setAuthError(null);
+    setIsRedirecting(true);
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err: any) {
+      console.error('[Auth] Google redirect sign in error:', err);
+      setAuthError(getFriendlyAuthErrorMessage(err));
+      setIsRedirecting(false);
     }
   };
 
@@ -61,7 +79,7 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
       onClose();
     } catch (err: any) {
       console.error('[Auth] Sign out error:', err);
-      setAuthError(err?.message || 'Failed to sign out.');
+      setAuthError(getFriendlyAuthErrorMessage(err));
     }
   };
 
@@ -120,8 +138,8 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
         </div>
 
         {authError && (
-          <div className="mb-4 p-3.5 rounded-2xl bg-red-950/60 border border-red-800/80 text-red-200 text-xs flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+          <div className="mb-4 p-3.5 rounded-2xl bg-red-950/60 border border-red-800/80 text-red-200 text-xs flex items-start gap-2.5 leading-relaxed">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
             <span>{authError}</span>
           </div>
         )}
@@ -207,7 +225,7 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
                 type="button"
                 onClick={handleManualSync}
                 disabled={isSyncingManual || syncStatus.isSyncing}
-                className="flex-1 py-3 px-4 rounded-2xl bg-stone-800 hover:bg-stone-700/80 active:scale-[0.98] text-xs font-semibold text-stone-200 border border-stone-700/80 transition-all flex items-center justify-center gap-2"
+                className="flex-1 py-3 px-4 rounded-2xl bg-stone-800 hover:bg-stone-700/80 active:scale-[0.98] text-xs font-semibold text-stone-200 border border-stone-700/80 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${
@@ -219,7 +237,7 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="py-3 px-4 rounded-2xl bg-red-950/40 hover:bg-red-900/50 active:scale-[0.98] text-xs font-semibold text-red-300 border border-red-900/60 transition-all flex items-center justify-center gap-1.5"
+                className="py-3 px-4 rounded-2xl bg-red-950/40 hover:bg-red-900/50 active:scale-[0.98] text-xs font-semibold text-red-300 border border-red-900/60 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign Out
@@ -228,7 +246,7 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
           </div>
         ) : (
           /* Signed Out View */
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div className="p-4 rounded-2xl bg-stone-950/60 border border-stone-800/80 text-xs text-stone-300 space-y-2.5 leading-relaxed">
               <div className="flex items-center gap-2 font-semibold text-stone-200">
                 <Sparkles className="w-4 h-4 text-amber-400" />
@@ -246,11 +264,11 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
               </ul>
             </div>
 
-            {/* Google Sign-In Button */}
+            {/* Primary Google Sign-In Button (Popup) */}
             <button
               type="button"
               onClick={handleSignIn}
-              disabled={isAuthenticating}
+              disabled={isAuthenticating || isRedirecting}
               className="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-stone-100 active:scale-[0.98] text-stone-900 font-semibold text-sm shadow-lg transition-all flex items-center justify-center gap-3 disabled:opacity-60 cursor-pointer"
             >
               {isAuthenticating ? (
@@ -261,7 +279,7 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
               ) : (
                 <>
                   {/* Google 'G' SVG Logo */}
-                  <svg className="w-4 h-4" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                     <path
                       fill="#4285F4"
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -280,6 +298,26 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
                     />
                   </svg>
                   <span>Continue with Google</span>
+                </>
+              )}
+            </button>
+
+            {/* Mobile / Fallback Redirect Mode Button */}
+            <button
+              type="button"
+              onClick={handleRedirectSignIn}
+              disabled={isAuthenticating || isRedirecting}
+              className="w-full py-2.5 px-4 rounded-xl bg-stone-800/80 hover:bg-stone-700/80 active:scale-[0.98] text-stone-300 hover:text-white font-medium text-xs border border-stone-700/60 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {isRedirecting ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Redirecting to Google...</span>
+                </>
+              ) : (
+                <>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+                  <span>Use Redirect Sign-In (Recommended for Mobile/Safari)</span>
                 </>
               )}
             </button>
