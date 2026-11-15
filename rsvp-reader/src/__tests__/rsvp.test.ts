@@ -1539,13 +1539,12 @@ describe('11. Public Production Launch, Firebase Auth, Made by Malcolm & Clean L
   it('renders public launch footer and header branding for Malcolm Baldwin', () => {
     const appHtml = renderToStaticMarkup(React.createElement(App));
 
-    // Header Malcolm button
-    expect(appHtml).toContain('data-testid="nav-made-by-malcolm"');
-    expect(appHtml).toContain('Made by Malcolm');
+    // Top header nav has no clutter (Made by Malcolm moved to bottom footer only per user design)
+    expect(appHtml).not.toContain('data-testid="nav-made-by-malcolm"');
 
-    // Header Google Sign-In button
+    // Header 1-Click Quick Google Sign-In button
     expect(appHtml).toContain('data-testid="auth-account-btn"');
-    expect(appHtml).toContain('Sign In');
+    expect(appHtml).toContain('Quick Sign In');
 
     // Public footer
     expect(appHtml).toContain('Developed &amp; Engineered by');

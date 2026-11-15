@@ -37,22 +37,14 @@ googleAuthProvider.setCustomParameters({
 });
 
 /**
- * Sign in with Google using popup, with automatic redirect fallback if popup is blocked
+ * Sign in with Google using popup, with clean error propagation
  */
-export async function signInWithGoogle(): Promise<User | null> {
+export async function signInWithGoogle(): Promise<User> {
   try {
     const result = await signInWithPopup(auth, googleAuthProvider);
     return result.user;
   } catch (err: any) {
-    console.warn('[Auth] signInWithPopup encountered error/block:', err?.code, err?.message);
-    // If popup was blocked or closed immediately by an aggressive browser policy (iOS Safari / mobile)
-    if (
-      err?.code === 'auth/popup-blocked' ||
-      err?.code === 'auth/cancelled-popup-request'
-    ) {
-      await signInWithRedirect(auth, googleAuthProvider);
-      return null;
-    }
+    console.warn('[Auth] signInWithPopup encountered error:', err?.code, err?.message);
     throw err;
   }
 }

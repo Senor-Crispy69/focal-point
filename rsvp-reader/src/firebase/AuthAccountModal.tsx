@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { User } from 'firebase/auth';
 import {
   LogIn,
@@ -27,6 +27,7 @@ interface AuthAccountModalProps {
   currentUser: User | null;
   syncStatus: CloudSyncStatus;
   onTriggerSync: () => Promise<void>;
+  initialError?: string | null;
 }
 
 export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
@@ -35,11 +36,18 @@ export const AuthAccountModal: React.FC<AuthAccountModalProps> = ({
   currentUser,
   syncStatus,
   onTriggerSync,
+  initialError,
 }) => {
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(initialError || null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isSyncingManual, setIsSyncingManual] = useState(false);
+
+  useEffect(() => {
+    if (initialError) {
+      setAuthError(initialError);
+    }
+  }, [initialError, isOpen]);
 
   if (!isOpen) return null;
 
