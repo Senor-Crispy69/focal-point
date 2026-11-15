@@ -712,7 +712,11 @@ export const App: React.FC = () => {
                 aria-label="Focal Point Home"
               >
                 <span
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center bg-black border border-neutral-700/80 shadow-sm shrink-0 overflow-hidden"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0 overflow-hidden border transition-all duration-200"
+                  style={{
+                    backgroundColor: palette.bgElevated,
+                    borderColor: palette.borderColor,
+                  }}
                   title="Focal Point"
                 >
                   <img
@@ -731,8 +735,9 @@ export const App: React.FC = () => {
 
               {/* iOS Segmented Pill Switcher (Desktop / Tablet) */}
               <nav
-                className="hidden md:flex items-center gap-1 p-1 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-inner"
+                className="hidden md:flex items-center gap-1 p-1 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-inner transition-colors duration-200"
                 style={{
+                  backgroundColor: palette.bgElevated,
                   borderColor: palette.borderColor,
                 }}
                 aria-label="Main navigation"
@@ -912,6 +917,7 @@ export const App: React.FC = () => {
                 title="Paste or type custom text"
                 className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
+                  backgroundColor: palette.bgElevated,
                   borderColor: palette.borderColor,
                   color: palette.textPrimary,
                 }}
@@ -927,6 +933,7 @@ export const App: React.FC = () => {
                 title={`Theme: ${palette.name} (Click to switch)`}
                 className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
+                  backgroundColor: palette.bgElevated,
                   borderColor: palette.borderColor,
                   color: palette.textPrimary,
                 }}
@@ -945,6 +952,7 @@ export const App: React.FC = () => {
                 title="Keyboard Shortcuts & Gestures (?)"
                 className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
+                  backgroundColor: palette.bgElevated,
                   borderColor: palette.borderColor,
                   color: palette.textPrimary,
                 }}
@@ -962,6 +970,7 @@ export const App: React.FC = () => {
                 title="Reader Settings & Presets"
                 className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
+                  backgroundColor: palette.bgElevated,
                   borderColor: palette.borderColor,
                   color: palette.textPrimary,
                 }}
