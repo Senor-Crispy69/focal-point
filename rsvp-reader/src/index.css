@@ -43,12 +43,12 @@
   --bg-primary: #F4ECD8;
   --bg-surface: #EAE0C8;
   --bg-elevated: #DFD3B6;
-  --text-primary: #3B3126;
-  --text-muted: #786855;
-  --orp-accent: #DC2626;
-  --border-color: #D0C2A2;
-  --ios-glass-bg: rgba(234, 224, 200, 0.84);
-  --ios-glass-border: rgba(208, 194, 162, 0.65);
+  --text-primary: #18110B;
+  --text-muted: #544432;
+  --orp-accent: #991B1B;
+  --border-color: #C8B693;
+  --ios-glass-bg: rgba(234, 224, 200, 0.88);
+  --ios-glass-border: rgba(186, 166, 134, 0.65);
 }
 
 [data-theme='high-contrast-light'] {

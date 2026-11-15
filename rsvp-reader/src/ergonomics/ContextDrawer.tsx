@@ -117,7 +117,7 @@ export const ContextDrawer: React.FC<ContextDrawerProps> = ({
     return (
       <>
         <strong className="font-bold opacity-100">{prefix}</strong>
-        <span className="opacity-85">{suffix}</span>
+        <span className="opacity-95">{suffix}</span>
       </>
     );
   };

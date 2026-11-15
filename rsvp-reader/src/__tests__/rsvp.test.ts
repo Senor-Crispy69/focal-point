@@ -6,6 +6,7 @@ import {
   LibraryDashboard,
   ReaderStage,
   ThemeProvider,
+  THEME_PALETTES,
   TransportBar,
 } from '../components';
 import { SettingsModal } from '../settings/SettingsModal';
@@ -52,6 +53,7 @@ import {
   DEFAULT_RSVP_SETTINGS,
   READING_PRESETS,
   RETICLE_STYLE_OPTIONS,
+  THEME_METADATA,
   VALID_RETICLE_STYLES,
   validateAndClampSettings,
   applyPreset,
@@ -1344,6 +1346,18 @@ describe('10. iOS HIG Native UI & Ergonomics Render Verification', () => {
       })
     );
     expect(transportHtml).toContain('hidden pointer-events-none');
+  });
+
+  it('enforces high-contrast readable typography for Sepia Warm theme on laptop displays', () => {
+    const sepia = THEME_PALETTES['sepia'];
+    expect(sepia.bgPrimary).toBe('#F4ECD8');
+    expect(sepia.textPrimary).toBe('#18110B');
+    expect(sepia.textMuted).toBe('#544432');
+    expect(sepia.orpAccent).toBe('#991B1B');
+
+    const sepiaMeta = THEME_METADATA.find((t) => t.id === 'sepia');
+    expect(sepiaMeta?.textHex).toBe('#18110B');
+    expect(sepiaMeta?.defaultOrpHex).toBe('#991B1B');
   });
 });
 

@@ -222,8 +222,8 @@ export const THEME_METADATA: readonly {
     name: 'Sepia',
     description: 'Warm archival paper tone for extended literary sessions',
     bgHex: '#F4ECD8',
-    textHex: '#3B3126',
-    defaultOrpHex: '#DC2626',
+    textHex: '#18110B',
+    defaultOrpHex: '#991B1B',
   },
   {
     id: 'high-contrast-light',

@@ -388,7 +388,7 @@ function renderPrefixWithBionic(
     return (
       <>
         {boldPart && <strong className="font-bold opacity-100">{boldPart}</strong>}
-        {normalPart && <span className="opacity-85">{normalPart}</span>}
+        {normalPart && <span className="opacity-95">{normalPart}</span>}
       </>
     );
   }
@@ -401,7 +401,7 @@ function renderPrefixWithBionic(
     return (
       <React.Fragment key={idx}>
         <strong className="font-bold opacity-100">{part.slice(0, boldCount)}</strong>
-        <span className="opacity-85">{part.slice(boldCount)}</span>
+        <span className="opacity-95">{part.slice(boldCount)}</span>
       </React.Fragment>
     );
   });
@@ -427,7 +427,7 @@ function renderSuffixWithBionic(
     return (
       <>
         {boldPart && <strong className="font-bold opacity-100">{boldPart}</strong>}
-        {normalPart && <span className="opacity-85">{normalPart}</span>}
+        {normalPart && <span className="opacity-95">{normalPart}</span>}
       </>
     );
   }
@@ -437,13 +437,13 @@ function renderSuffixWithBionic(
   return parts.map((part, idx) => {
     if (/^\s+$/.test(part) || !part) return <React.Fragment key={idx}>{part}</React.Fragment>;
     if (idx === 0) {
-      return <span key={idx} className="opacity-85">{part}</span>;
+      return <span key={idx} className="opacity-95">{part}</span>;
     }
     const boldCount = Math.max(1, Math.ceil(part.length * 0.4));
     return (
       <React.Fragment key={idx}>
         <strong className="font-bold opacity-100">{part.slice(0, boldCount)}</strong>
-        <span className="opacity-85">{part.slice(boldCount)}</span>
+        <span className="opacity-95">{part.slice(boldCount)}</span>
       </React.Fragment>
     );
   });
