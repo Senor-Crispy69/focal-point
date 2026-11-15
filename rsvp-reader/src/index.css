@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #000000;
+  --bg-surface: #0a0a0a;
+  --bg-elevated: #141414;
+  --text-primary: #E5E5E5;
+  --text-muted: #737373;
+  --orp-accent: #FF3B30;
+  --border-color: #262626;
+}
+
+[data-theme='oled-dark'] {
+  --bg-primary: #000000;
+  --bg-surface: #0a0a0a;
+  --bg-elevated: #141414;
+  --text-primary: #E5E5E5;
+  --text-muted: #737373;
+  --orp-accent: #FF3B30;
+  --border-color: #222222;
+}
+
+[data-theme='soft-dark'] {
+  --bg-primary: #121212;
+  --bg-surface: #1E1E1E;
+  --bg-elevated: #27272A;
+  --text-primary: #D4D4D8;
+  --text-muted: #9CA3AF;
+  --orp-accent: #F59E0B;
+  --border-color: #3F3F46;
+}
+
+[data-theme='sepia'] {
+  --bg-primary: #F4ECD8;
+  --bg-surface: #EAE0C8;
+  --bg-elevated: #DFD3B6;
+  --text-primary: #3B3126;
+  --text-muted: #786855;
+  --orp-accent: #DC2626;
+  --border-color: #D0C2A2;
+}
+
+[data-theme='high-contrast-light'] {
+  --bg-primary: #FFFFFF;
+  --bg-surface: #F3F4F6;
+  --bg-elevated: #E5E7EB;
+  --text-primary: #111827;
+  --text-muted: #4B5563;
+  --orp-accent: #DC2626;
+  --border-color: #D1D5DB;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Custom Range Input Styling */
+input[type='range'] {
+  accent-color: var(--orp-accent);
+}
