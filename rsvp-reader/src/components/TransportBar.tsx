@@ -77,7 +77,7 @@ export const TransportBar: React.FC<TransportBarProps> = ({
     <footer
       className={`w-full backdrop-blur-md bg-neutral-900/80 border-t border-neutral-800/60 rounded-t-3xl shadow-2xl transition-all duration-300 z-20 ${
         hiddenInTheatre
-          ? 'opacity-0 translate-y-3 pointer-events-none'
+          ? 'hidden pointer-events-none'
           : 'opacity-100 translate-y-0'
       }`}
       style={{

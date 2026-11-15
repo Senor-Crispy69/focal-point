@@ -24,6 +24,8 @@ import {
   Bookmark as BookmarkIcon,
   Brain,
   Crosshair,
+  Maximize2,
+  Minimize2,
   Minus,
   Play,
   Plus,
@@ -48,6 +50,8 @@ export interface ReaderStageProps {
   onTouchMove?: (e: React.TouchEvent<HTMLDivElement>) => void;
   onTouchEnd?: (e: React.TouchEvent<HTMLDivElement>) => void;
   theatreModeActive?: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 export interface StageGuidesOverlayProps {
@@ -461,6 +465,8 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
   onTouchMove,
   onTouchEnd,
   theatreModeActive = false,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) => {
   const [fontPopoverOpen, setFontPopoverOpen] = useState(false);
 
@@ -615,7 +621,15 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
 
   return (
     <div
-      className="relative flex-1 flex flex-col items-center justify-center select-none overflow-hidden overscroll-none touch-none cursor-pointer pt-20 pb-6 px-3 sm:px-6"
+      className={`relative flex-1 min-h-0 flex flex-col items-center justify-center select-none overflow-hidden overscroll-none touch-none cursor-pointer ${
+        isFullscreen
+          ? 'fixed inset-0 z-40 p-0 m-0 w-screen h-[100dvh]'
+          : 'pt-20 pb-6 px-3 sm:px-6'
+      }`}
+      style={{
+        backgroundColor: palette.bgPrimary,
+        color: palette.textPrimary,
+      }}
       onClick={handleStageClick}
       onWheel={onWheel}
       onTouchStart={onTouchStart}
@@ -625,14 +639,38 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
       aria-label="RSVP Reader Stage"
       data-testid="reader-stage"
     >
-      {/* Top Floating Acrylic Telemetry HUD & Chapter Indicator */}
-      {settings.showTelemetryHUD && (
+      {/* Discreet Exit Fullscreen Button in Extreme Corner for iOS Touch */}
+      {isFullscreen && (
+        <button
+          type="button"
+          data-no-stage-toggle="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFullscreen?.();
+          }}
+          aria-label="Exit Fullscreen"
+          data-testid="exit-fullscreen-btn"
+          title="Exit Fullscreen (Esc or F)"
+          className={`fixed z-50 min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2.5 rounded-full backdrop-blur-md bg-neutral-900/70 hover:bg-neutral-900/90 border border-neutral-800/60 text-neutral-300 hover:text-white transition-all duration-300 active:scale-95 shadow-lg ${
+            telemetry.state === 'PLAYING'
+              ? 'opacity-0 hover:opacity-100 pointer-events-none hover:pointer-events-auto'
+              : 'opacity-70 hover:opacity-100 pointer-events-auto'
+          }`}
+          style={{
+            top: 'max(0.75rem, env(safe-area-inset-top))',
+            right: 'max(0.75rem, env(safe-area-inset-right))',
+          }}
+        >
+          <Minimize2 className="w-5 h-5" />
+        </button>
+      )}
+
+      {/* Top Floating Acrylic Telemetry HUD & Chapter Indicator (Hidden in Fullscreen/Theatre) */}
+      {settings.showTelemetryHUD && !theatreModeActive && !isFullscreen && (
         <div
           data-no-stage-toggle="true"
           onClick={(e) => e.stopPropagation()}
-          className={`absolute top-3 inset-x-3 sm:inset-x-6 z-20 flex items-center justify-between gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-lg text-xs transition-all duration-300 ${
-            theatreModeActive ? 'opacity-20 pointer-events-none' : 'opacity-95'
-          }`}
+          className="absolute top-3 inset-x-3 sm:inset-x-6 z-20 flex items-center justify-between gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-lg text-xs transition-all duration-300 opacity-95"
           style={{
             color: palette.textMuted,
             borderColor: palette.borderColor,
@@ -976,91 +1014,135 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
         )}
       </div>
 
-      {/* State Overlays: Paused / Finished Post-Reading Quiz Card / Scrubbing hint */}
-      <div className="min-h-[48px] flex flex-wrap items-center justify-center gap-2.5 px-4">
-        {telemetry.state === 'FINISHED' && (
-          <div
-            data-no-stage-toggle="true"
-            onClick={(e) => e.stopPropagation()}
-            className="flex flex-wrap items-center justify-center gap-2.5 p-2.5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-xl"
-            style={{ borderColor: palette.borderColor }}
-            data-testid="post-reading-quiz-card"
-          >
-            {onOpenQuiz && telemetry.totalWords > 0 && (
+      {/* State Overlays: Paused / Finished Post-Reading Quiz Card / Scrubbing hint (Flow in normal mode, absolute in fullscreen) */}
+      {!isFullscreen && (
+        <div className="min-h-[48px] flex flex-wrap items-center justify-center gap-2.5 px-4">
+          {telemetry.state === 'FINISHED' && (
+            <div
+              data-no-stage-toggle="true"
+              onClick={(e) => e.stopPropagation()}
+              className="flex flex-wrap items-center justify-center gap-2.5 p-2.5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-xl"
+              style={{ borderColor: palette.borderColor }}
+              data-testid="post-reading-quiz-card"
+            >
+              {onOpenQuiz && telemetry.totalWords > 0 && (
+                <button
+                  type="button"
+                  data-testid="open-retention-quiz-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenQuiz();
+                  }}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold text-white transition-transform active:scale-95 shadow-sm"
+                  style={{
+                    backgroundColor: orpColor,
+                  }}
+                >
+                  <Brain className="w-4 h-4" />
+                  Take Retention Quiz
+                </button>
+              )}
               <button
                 type="button"
-                data-testid="open-retention-quiz-btn"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenQuiz();
+                  controls.restart();
+                  controls.play();
                 }}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold text-white transition-transform active:scale-95 shadow-sm"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-transform active:scale-95"
                 style={{
-                  backgroundColor: orpColor,
+                  borderColor: orpColor,
+                  backgroundColor: `${orpColor}15`,
+                  color: palette.textPrimary,
                 }}
               >
-                <Brain className="w-4 h-4" />
-                Take Retention Quiz
+                <RotateCcw className="w-4 h-4" style={{ color: orpColor }} />
+                Finished reading — Tap or press R to read again
               </button>
-            )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                controls.restart();
-                controls.play();
-              }}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-transform active:scale-95"
-              style={{
-                borderColor: orpColor,
-                backgroundColor: `${orpColor}15`,
-                color: palette.textPrimary,
-              }}
-            >
-              <RotateCcw className="w-4 h-4" style={{ color: orpColor }} />
-              Finished reading — Tap or press R to read again
-            </button>
-          </div>
-        )}
-
-        {(telemetry.state === 'IDLE' || telemetry.state === 'PAUSED') &&
-          telemetry.totalWords > 0 && (
-            <div
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs opacity-75 transition-opacity hover:opacity-100"
-              style={{
-                color: palette.textMuted,
-                borderColor: palette.borderColor,
-              }}
-            >
-              <Play className="w-3.5 h-3.5" style={{ color: orpColor }} />
-              <span>Tap stage or Space to play • C for context</span>
             </div>
           )}
 
-        {telemetry.state === 'SCRUBBING' && (
-          <div
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs font-mono"
+          {(telemetry.state === 'IDLE' || telemetry.state === 'PAUSED') &&
+            telemetry.totalWords > 0 && (
+              <div
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs opacity-75 transition-opacity hover:opacity-100"
+                style={{
+                  color: palette.textMuted,
+                  borderColor: palette.borderColor,
+                }}
+              >
+                <Play className="w-3.5 h-3.5" style={{ color: orpColor }} />
+                <span>Tap stage or Space to play • C for context</span>
+              </div>
+            )}
+
+          {telemetry.state === 'SCRUBBING' && (
+            <div
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-xs font-mono"
+              style={{
+                color: orpColor,
+                borderColor: palette.borderColor,
+              }}
+            >
+              Scrubbing • Word {telemetry.currentWordIndex + 1} of {telemetry.totalWords}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Finished Quiz Card for Fullscreen View (Positioned non-obstructively at bottom) */}
+      {isFullscreen && telemetry.state === 'FINISHED' && (
+        <div
+          data-no-stage-toggle="true"
+          onClick={(e) => e.stopPropagation()}
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2.5 p-2.5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 shadow-xl"
+          style={{ borderColor: palette.borderColor }}
+          data-testid="post-reading-quiz-card"
+        >
+          {onOpenQuiz && telemetry.totalWords > 0 && (
+            <button
+              type="button"
+              data-testid="open-retention-quiz-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenQuiz();
+              }}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold text-white transition-transform active:scale-95 shadow-sm"
+              style={{
+                backgroundColor: orpColor,
+              }}
+            >
+              <Brain className="w-4 h-4" />
+              Take Retention Quiz
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              controls.restart();
+              controls.play();
+            }}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-transform active:scale-95"
             style={{
-              color: orpColor,
-              borderColor: palette.borderColor,
+              borderColor: orpColor,
+              backgroundColor: `${orpColor}15`,
+              color: palette.textPrimary,
             }}
           >
-            Scrubbing • Word {telemetry.currentWordIndex + 1} of {telemetry.totalWords}
-          </div>
-        )}
-      </div>
+            <RotateCcw className="w-4 h-4" style={{ color: orpColor }} />
+            Finished reading — Tap to read again
+          </button>
+        </div>
+      )}
 
-      {/* Focus & Visual Efficiency Quick-Toggle Toolbar */}
-      {onUpdateSettings && (
+      {/* Focus & Visual Efficiency Quick-Toggle Toolbar (Hidden in Fullscreen/Theatre) */}
+      {onUpdateSettings && !theatreModeActive && !isFullscreen && (
         <div
           data-no-stage-toggle="true"
           data-testid="focus-efficiency-bar"
           onClick={(e) => e.stopPropagation()}
-          className={`mt-2 px-3 py-1.5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 flex flex-wrap items-center justify-center gap-1.5 max-w-4xl transition-all duration-300 ${
-            theatreModeActive
-              ? 'opacity-0 pointer-events-none translate-y-2'
-              : 'opacity-95 hover:opacity-100'
-          }`}
+          className="mt-2 px-3 py-1.5 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 flex flex-wrap items-center justify-center gap-1.5 max-w-4xl transition-all duration-300 opacity-95 hover:opacity-100"
           style={{ borderColor: palette.borderColor }}
         >
           {/* Reticle Quick Selector */}

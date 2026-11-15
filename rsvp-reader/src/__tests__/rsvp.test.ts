@@ -1284,5 +1284,66 @@ describe('10. iOS HIG Native UI & Ergonomics Render Verification', () => {
       expect(rendered).toContain('data-scrollable="true"');
     }
   });
+
+  it('renders centered unobstructed fullscreen view for iOS portrait and horizontal orientations', () => {
+    const sampleDoc = BUILT_IN_SAMPLE_DOCUMENTS[0];
+    const payload = tokenizeDocument(sampleDoc);
+    const displayChunk = buildDisplayChunk(payload.tokens, 0, 1);
+
+    const telemetry = {
+      state: 'PAUSED' as const,
+      currentWordIndex: 0,
+      totalWords: payload.totalWords,
+      progressPercentage: 0,
+      currentWPM: 350,
+      effectiveInstantWPM: 350,
+      estimatedTimeRemainingMs: 60000,
+      elapsedSessionTimeMs: 5000,
+      activeToken: payload.tokens[0],
+      activeChunk: displayChunk,
+    };
+
+    const fullscreenHtml = renderToStaticMarkup(
+      React.createElement(ReaderStage, {
+        telemetry,
+        controls: noopControls,
+        settings: DEFAULT_RSVP_SETTINGS,
+        tokens: payload.tokens,
+        documentTitle: sampleDoc.title,
+        isFullscreen: true,
+        onToggleFullscreen: () => {},
+      })
+    );
+
+    // Fixed root covering 100dvh and w-screen with 0 padding for true centering
+    expect(fullscreenHtml).toContain('fixed inset-0 z-40 p-0 m-0 w-screen h-[100dvh]');
+    expect(fullscreenHtml).toContain('flex flex-col items-center justify-center');
+    expect(fullscreenHtml).toContain('data-testid="rsvp-stage-box"');
+
+    // Complete obstruction removal in fullscreen
+    expect(fullscreenHtml).not.toContain('data-testid="reader-floating-hud"');
+    expect(fullscreenHtml).not.toContain('data-testid="focus-efficiency-bar"');
+    expect(fullscreenHtml).not.toContain('Tap stage or Space to play');
+
+    // Discreet corner exit button
+    expect(fullscreenHtml).toContain('data-testid="exit-fullscreen-btn"');
+
+    // Transport bar hides when hiddenInTheatre / isFullscreen is true
+    const transportHtml = renderToStaticMarkup(
+      React.createElement(TransportBar, {
+        telemetry,
+        controls: noopControls,
+        settings: DEFAULT_RSVP_SETTINGS,
+        isBookmarked: false,
+        onToggleBookmark: () => {},
+        contextDrawerOpen: false,
+        onToggleContextDrawer: () => {},
+        isFullscreen: true,
+        onToggleFullscreen: () => {},
+        hiddenInTheatre: true,
+      })
+    );
+    expect(transportHtml).toContain('hidden pointer-events-none');
+  });
 });
 

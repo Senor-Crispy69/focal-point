@@ -253,9 +253,24 @@ export const App: React.FC = () => {
 
   const theatreModeActive =
     activeTab === 'reader' &&
-    telemetry.state === 'PLAYING' &&
-    settings.autoHideControls &&
-    isMouseIdle;
+    (isFullscreen ||
+      (telemetry.state === 'PLAYING' &&
+        settings.autoHideControls &&
+        isMouseIdle));
+
+  // Sync fullscreen state with native browser fullscreen changes
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isFs = Boolean(document.fullscreenElement);
+      setIsFullscreen(isFs);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
+  }, []);
 
   // Fullscreen toggle helper
   const handleToggleFullscreen = useCallback(() => {
@@ -315,6 +330,7 @@ export const App: React.FC = () => {
       else if (settingsModalOpen) setSettingsModalOpen(false);
       else if (rawTextModalOpen) setRawTextModalOpen(false);
       else if (contextDrawerOpen) setContextDrawerOpen(false);
+      else if (isFullscreen) handleToggleFullscreen();
       else if (telemetry.state === 'PLAYING') controls.pause();
     },
   });
@@ -447,8 +463,8 @@ export const App: React.FC = () => {
         {/* iOS Top Navigation Bar with Acrylic Glassmorphism */}
         <header
           className={`w-full sticky top-0 backdrop-blur-md bg-neutral-900/80 border-b border-neutral-800/60 transition-all duration-300 z-30 ${
-            theatreModeActive
-              ? 'opacity-0 -translate-y-3 pointer-events-none'
+            theatreModeActive || isFullscreen
+              ? 'hidden pointer-events-none'
               : 'opacity-100 translate-y-0'
           }`}
           style={{
@@ -674,6 +690,8 @@ export const App: React.FC = () => {
               onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
               theatreModeActive={theatreModeActive}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={handleToggleFullscreen}
             />
 
             {/* Pause-State Surrounding Context Drawer (±50 words) */}
@@ -704,7 +722,7 @@ export const App: React.FC = () => {
               }
               isFullscreen={isFullscreen}
               onToggleFullscreen={handleToggleFullscreen}
-              hiddenInTheatre={theatreModeActive}
+              hiddenInTheatre={theatreModeActive || isFullscreen}
             />
           </main>
         )}
@@ -798,7 +816,7 @@ export const App: React.FC = () => {
         )}
 
         {/* iOS Bottom Tab Bar for Mobile Thumb-Zone Navigation */}
-        {!theatreModeActive && (
+        {!theatreModeActive && !isFullscreen && (
           <nav
             className="md:hidden w-full backdrop-blur-md bg-neutral-900/80 border-t border-neutral-800/60 z-30 transition-all duration-300"
             style={{
