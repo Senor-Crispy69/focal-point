@@ -141,12 +141,15 @@ export const App: React.FC = () => {
     readingWPM: number;
   } | null>(null);
 
+  const storeRef = useRef(store);
+  storeRef.current = store;
+
   const handleTriggerSync = useCallback(async () => {
     if (!currentUser) return;
     setSyncStatus((s) => ({ ...s, isSyncing: true, error: null }));
     try {
       const result = await syncUserData(currentUser);
-      await store.refreshLibrary();
+      await storeRef.current.refreshLibrary();
       setSyncStatus({
         isSyncing: false,
         lastSyncedAt: Date.now(),
@@ -161,9 +164,9 @@ export const App: React.FC = () => {
         error: err?.message || 'Sync failed',
       }));
     }
-  }, [currentUser, store]);
+  }, [currentUser]);
 
-  // Firebase Auth state listener and initial cloud sync
+  // Firebase Auth state listener and initial cloud sync — runs ONCE on app mount
   useEffect(() => {
     // Check if returning from a mobile/Safari redirect sign-in
     checkRedirectResult().catch((err) =>
@@ -176,7 +179,7 @@ export const App: React.FC = () => {
         setSyncStatus((s) => ({ ...s, isSyncing: true }));
         try {
           const result = await syncUserData(user);
-          await store.refreshLibrary();
+          await storeRef.current.refreshLibrary();
           setSyncStatus({
             isSyncing: false,
             lastSyncedAt: Date.now(),
@@ -202,7 +205,7 @@ export const App: React.FC = () => {
     });
 
     return () => unsub();
-  }, [store]);
+  }, []);
 
   // Lock viewport against iOS Safari/PWA document pull-to-refresh & elastic rubber-band outside scroll containers
   useEffect(() => {
@@ -1193,71 +1196,83 @@ export const App: React.FC = () => {
           </footer>
         )}
 
-        {/* Modals */}
-        <AuthAccountModal
-          isOpen={authModalOpen}
-          onClose={() => {
-            setAuthModalOpen(false);
-            setQuickAuthError(null);
-          }}
-          currentUser={currentUser}
-          syncStatus={syncStatus}
-          onTriggerSync={handleTriggerSync}
-          initialError={quickAuthError}
-        />
+        {/* Modals — Conditionally mounted for zero overhead during reading */}
+        {authModalOpen && (
+          <AuthAccountModal
+            isOpen={authModalOpen}
+            onClose={() => {
+              setAuthModalOpen(false);
+              setQuickAuthError(null);
+            }}
+            currentUser={currentUser}
+            syncStatus={syncStatus}
+            onTriggerSync={handleTriggerSync}
+            initialError={quickAuthError}
+          />
+        )}
 
-        <MadeByMalcolmView
-          isOpen={malcolmModalOpen}
-          onClose={() => setMalcolmModalOpen(false)}
-        />
+        {malcolmModalOpen && (
+          <MadeByMalcolmView
+            isOpen={malcolmModalOpen}
+            onClose={() => setMalcolmModalOpen(false)}
+          />
+        )}
 
-        <RawTextModal
-          isOpen={rawTextModalOpen}
-          onClose={() => setRawTextModalOpen(false)}
-          onDocumentIngested={handleDocumentIngested}
-          targetWpm={settings.defaultWPM}
-          headingAsteriskPlacement={settings.headingAsteriskPlacement}
-          longSentenceWordThreshold={settings.longSentenceWordThreshold}
-        />
+        {rawTextModalOpen && (
+          <RawTextModal
+            isOpen={rawTextModalOpen}
+            onClose={() => setRawTextModalOpen(false)}
+            onDocumentIngested={handleDocumentIngested}
+            targetWpm={settings.defaultWPM}
+            headingAsteriskPlacement={settings.headingAsteriskPlacement}
+            longSentenceWordThreshold={settings.longSentenceWordThreshold}
+          />
+        )}
 
-        <SettingsModal
-          isOpen={settingsModalOpen}
-          onClose={() => setSettingsModalOpen(false)}
-          settings={settings}
-          onUpdateSettings={(updated) => updateSettings(updated)}
-          onResetDefaults={() => resetSettings()}
-          onApplyPreset={(presetId) => applySettingsPreset(presetId)}
-        />
+        {settingsModalOpen && (
+          <SettingsModal
+            isOpen={settingsModalOpen}
+            onClose={() => setSettingsModalOpen(false)}
+            settings={settings}
+            onUpdateSettings={(updated) => updateSettings(updated)}
+            onResetDefaults={() => resetSettings()}
+            onApplyPreset={(presetId) => applySettingsPreset(presetId)}
+          />
+        )}
 
-        <ShortcutCheatsheetModal
-          isOpen={shortcutsModalOpen}
-          onClose={() => setShortcutsModalOpen(false)}
-        />
+        {shortcutsModalOpen && (
+          <ShortcutCheatsheetModal
+            isOpen={shortcutsModalOpen}
+            onClose={() => setShortcutsModalOpen(false)}
+          />
+        )}
 
-        <RetentionQuizModal
-          isOpen={quizModalOpen}
-          onClose={() => setQuizModalOpen(false)}
-          document={activeDocument}
-          settings={settings}
-          readingWPM={
-            lastCompletedSessionRef.current?.readingWPM ?? telemetry.currentWPM
-          }
-          effectiveWPM={
-            lastCompletedSessionRef.current?.effectiveWPM ??
-            telemetry.effectiveInstantWPM ??
-            telemetry.currentWPM
-          }
-          sessionId={lastCompletedSessionRef.current?.sessionId}
-          onCompleteQuiz={(result) => {
-            recordQuizResult(result);
-            if (currentUser) {
-              saveQuizResultToCloud(currentUser, result).catch((err) =>
-                console.warn('[CloudSync] Quiz save error:', err)
-              );
+        {quizModalOpen && (
+          <RetentionQuizModal
+            isOpen={quizModalOpen}
+            onClose={() => setQuizModalOpen(false)}
+            document={activeDocument}
+            settings={settings}
+            readingWPM={
+              lastCompletedSessionRef.current?.readingWPM ?? telemetry.currentWPM
             }
-          }}
-          onViewAnalytics={() => setActiveTab('analytics')}
-        />
+            effectiveWPM={
+              lastCompletedSessionRef.current?.effectiveWPM ??
+              telemetry.effectiveInstantWPM ??
+              telemetry.currentWPM
+            }
+            sessionId={lastCompletedSessionRef.current?.sessionId}
+            onCompleteQuiz={(result) => {
+              recordQuizResult(result);
+              if (currentUser) {
+                saveQuizResultToCloud(currentUser, result).catch((err) =>
+                  console.warn('[CloudSync] Quiz save error:', err)
+                );
+              }
+            }}
+            onViewAnalytics={() => setActiveTab('analytics')}
+          />
+        )}
       </div>
     </ThemeProvider>
   );

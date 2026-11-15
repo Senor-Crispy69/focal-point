@@ -57,11 +57,15 @@ export async function signInWithGoogleRedirect(): Promise<void> {
 }
 
 /**
- * Checks for a pending redirect credential when the page loads
+ * Checks for a pending redirect credential when the page loads (with 1.5s timeout)
  */
 export async function checkRedirectResult(): Promise<User | null> {
   try {
-    const result = await getRedirectResult(auth);
+    const redirectPromise = getRedirectResult(auth);
+    const timeoutPromise = new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), 1500)
+    );
+    const result = await Promise.race([redirectPromise, timeoutPromise]);
     return result?.user ?? null;
   } catch (err: any) {
     console.warn('[Auth] Redirect result processing:', err?.code, err?.message);
