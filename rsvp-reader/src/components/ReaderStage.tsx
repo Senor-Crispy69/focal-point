@@ -615,7 +615,7 @@ export const ReaderStage: React.FC<ReaderStageProps> = ({
 
   return (
     <div
-      className="relative flex-1 flex flex-col items-center justify-center select-none overflow-hidden cursor-pointer pt-20 pb-6 px-3 sm:px-6"
+      className="relative flex-1 flex flex-col items-center justify-center select-none overflow-hidden overscroll-none touch-none cursor-pointer pt-20 pb-6 px-3 sm:px-6"
       onClick={handleStageClick}
       onWheel={onWheel}
       onTouchStart={onTouchStart}

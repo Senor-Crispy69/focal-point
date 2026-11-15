@@ -213,8 +213,11 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
 
   return (
     <div
-      className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 max-w-6xl w-full mx-auto space-y-6 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
+      className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 sm:px-6 py-6 max-w-6xl w-full mx-auto space-y-6 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
       data-testid="text-conversions-view"
+      data-scrollable="true"
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
     >
       {/* iOS Header Card */}
       <div className="backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
@@ -794,10 +797,13 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value)}
               placeholder="Paste or type text with headings and sentences here..."
-              className="w-full p-4 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none"
+              className="w-full p-4 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none overscroll-contain touch-pan-y select-text"
               style={{
                 color: palette.textPrimary,
               }}
+              data-scrollable="true"
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchMove={(e) => e.stopPropagation()}
               data-testid="conversion-input-textarea"
             />
           </div>
@@ -835,10 +841,13 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               rows={11}
               readOnly
               value={conversionResult.convertedText}
-              className="w-full p-4 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none"
+              className="w-full p-4 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs sm:text-sm leading-relaxed font-sans resize-y focus:outline-none overscroll-contain touch-pan-y select-text"
               style={{
                 color: palette.textPrimary,
               }}
+              data-scrollable="true"
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchMove={(e) => e.stopPropagation()}
               data-testid="conversion-output-textarea"
             />
           </div>
@@ -855,7 +864,7 @@ export const TextConversionsView: React.FC<TextConversionsViewProps> = ({
               onChange={(e) => setNewDocTitle(e.target.value)}
               placeholder="New document title (optional)"
               aria-label="New converted document title"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-xs focus:outline-none select-text"
               style={{
                 color: palette.textPrimary,
               }}

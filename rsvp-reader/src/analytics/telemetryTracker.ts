@@ -300,8 +300,8 @@ export function computeAnalyticsSummary(
       ? calculateEffectiveWPM(totalWordsRead, totalActiveDurationMs)
       : sortedSessions.length > 0
         ? Math.round(
-            sortedSessions.reduce((sum, s) => sum + s.effectiveWPM, 0) / sortedSessions.length
-          )
+          sortedSessions.reduce((sum, s) => sum + s.effectiveWPM, 0) / sortedSessions.length
+        )
         : 0;
 
   const averageTargetWPM =
@@ -309,13 +309,13 @@ export function computeAnalyticsSummary(
       ? 0
       : totalWordsRead > 0
         ? Math.round(
-            sortedSessions.reduce((sum, s) => sum + s.averageTargetWPM * s.wordsRead, 0) /
-              totalWordsRead
-          )
+          sortedSessions.reduce((sum, s) => sum + s.averageTargetWPM * s.wordsRead, 0) /
+          totalWordsRead
+        )
         : Math.round(
-            sortedSessions.reduce((sum, s) => sum + s.averageTargetWPM, 0) /
-              sortedSessions.length
-          );
+          sortedSessions.reduce((sum, s) => sum + s.averageTargetWPM, 0) /
+          sortedSessions.length
+        );
 
   const peakWPM =
     sortedSessions.length > 0
@@ -336,9 +336,9 @@ export function computeAnalyticsSummary(
       ? calculateComprehensionStabilityScore(totalForwardWords, totalRewoundWords)
       : sortedSessions.length > 0
         ? Math.round(
-            sortedSessions.reduce((sum, s) => sum + s.comprehensionStabilityScore, 0) /
-              sortedSessions.length
-          )
+          sortedSessions.reduce((sum, s) => sum + s.comprehensionStabilityScore, 0) /
+          sortedSessions.length
+        )
         : 100;
 
   const todayKey = toLocalDateKey(referenceNowMs);
@@ -429,9 +429,9 @@ export function computeAnalyticsSummary(
       ? Math.round((totalCorrectAnswers / totalQuestionsAnswered) * 100)
       : totalQuizzesTaken > 0
         ? Math.round(
-            sortedQuizzes.reduce((sum, q) => sum + (q.scorePercentage || 0), 0) /
-              totalQuizzesTaken
-          )
+          sortedQuizzes.reduce((sum, q) => sum + (q.scorePercentage || 0), 0) /
+          totalQuizzesTaken
+        )
         : 0;
   const retentionByWpmSeries = sortedQuizzes.map((q, idx) => ({
     timestamp: q.timestamp,

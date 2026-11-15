@@ -98,8 +98,11 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
 
   return (
     <div
-      className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 max-w-6xl w-full mx-auto space-y-6 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
+      className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 sm:px-6 py-6 max-w-6xl w-full mx-auto space-y-6 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
       data-testid="library-dashboard"
+      data-scrollable="true"
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
     >
       {/* iOS Large Title Header & Quick Action Pill Bar */}
       <div className="backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 rounded-3xl p-5 sm:p-6 shadow-lg">

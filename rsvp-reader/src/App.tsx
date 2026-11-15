@@ -102,6 +102,30 @@ export const App: React.FC = () => {
     readingWPM: number;
   } | null>(null);
 
+  // Lock viewport against iOS Safari/PWA document pull-to-refresh & elastic rubber-band outside scroll containers
+  useEffect(() => {
+    const preventRootRubberBand = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest(
+          '[data-scrollable="true"], .overflow-y-auto, input[type="range"], textarea'
+        )
+      ) {
+        return;
+      }
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('touchmove', preventRootRubberBand, {
+      passive: false,
+    });
+    return () => {
+      document.removeEventListener('touchmove', preventRootRubberBand);
+    };
+  }, []);
+
   // Initialize / switch session telemetry tracker when active document changes
   useEffect(() => {
     if (sessionTrackerRef.current) {
@@ -416,7 +440,8 @@ export const App: React.FC = () => {
       onThemeChange={(theme) => updateSettings({ activeTheme: theme })}
     >
       <div
-        className="min-h-screen flex flex-col justify-between relative overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+        className="fixed inset-0 w-screen h-[100dvh] overflow-hidden overscroll-none touch-none flex flex-col justify-between bg-neutral-950 select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+        style={{ backgroundColor: palette.bgPrimary, color: palette.textPrimary }}
         data-testid="ios-app-shell"
       >
         {/* iOS Top Navigation Bar with Acrylic Glassmorphism */}
@@ -623,7 +648,7 @@ export const App: React.FC = () => {
 
         {/* Main Workspace View */}
         {activeTab === 'reader' && (
-          <main className="flex-1 flex flex-col relative overflow-hidden">
+          <main className="flex-1 min-h-0 flex flex-col relative overflow-hidden">
             <ReaderStage
               telemetry={telemetry}
               controls={controls}
@@ -748,7 +773,12 @@ export const App: React.FC = () => {
         )}
 
         {activeTab === 'analytics' && (
-          <div className="flex-1 overflow-y-auto">
+          <div
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
+            data-scrollable="true"
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchMove={(e) => e.stopPropagation()}
+          >
             <AnalyticsDashboard
               sessions={sessions}
               quizResults={quizResults}

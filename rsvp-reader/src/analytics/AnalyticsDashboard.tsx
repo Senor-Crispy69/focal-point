@@ -857,7 +857,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               No documents in library yet. Upload or select a text to track per-document progress.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto overscroll-contain touch-pan-x touch-pan-y">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-neutral-800/60 text-xs uppercase opacity-60">
@@ -940,7 +940,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               No completed reading sessions recorded yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto overscroll-contain touch-pan-x touch-pan-y">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-neutral-800/60 text-xs uppercase opacity-60">

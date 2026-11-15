@@ -831,6 +831,7 @@ export function useTouchGestures(options: UseTouchGesturesOptions = {}): UseTouc
   };
 
   const onTouchStart = useCallback((event: React.TouchEvent | TouchEvent) => {
+    event.stopPropagation();
     const opts = optionsRef.current;
     if (opts.enabled === false) return;
     if (!event.touches || event.touches.length !== 1) return;
@@ -850,6 +851,10 @@ export function useTouchGestures(options: UseTouchGesturesOptions = {}): UseTouc
   }, []);
 
   const onTouchMove = useCallback((event: React.TouchEvent | TouchEvent) => {
+    event.stopPropagation();
+    if (event.cancelable) {
+      event.preventDefault();
+    }
     const opts = optionsRef.current;
     if (opts.enabled === false) return;
     const session = sessionRef.current;
@@ -868,9 +873,6 @@ export function useTouchGestures(options: UseTouchGesturesOptions = {}): UseTouc
       const stepPx = 28;
       const deltaFromLastStep = session.lastWpmStepY - touch.clientY; // positive = swipe up = +WPM
       if (Math.abs(deltaFromLastStep) >= stepPx && Math.abs(dy) > Math.abs(dx) * 1.2) {
-        if (event.cancelable) {
-          event.preventDefault();
-        }
         const steps = Math.trunc(deltaFromLastStep / stepPx);
         session.lastWpmStepY -= steps * stepPx;
         session.didSwipeWPM = true;
@@ -885,6 +887,7 @@ export function useTouchGestures(options: UseTouchGesturesOptions = {}): UseTouc
   }, []);
 
   const onTouchEnd = useCallback((event: React.TouchEvent | TouchEvent) => {
+    event.stopPropagation();
     const opts = optionsRef.current;
     const session = sessionRef.current;
     sessionRef.current = null;

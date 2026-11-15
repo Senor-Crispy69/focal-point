@@ -133,6 +133,7 @@ export const ContextDrawer: React.FC<ContextDrawerProps> = ({
           onClose?.();
         }
       }}
+      onTouchMove={(e) => e.stopPropagation()}
     >
       <aside
         aria-label="Surrounding Context Drawer"
@@ -200,7 +201,12 @@ export const ContextDrawer: React.FC<ContextDrawerProps> = ({
         </div>
 
         {/* Surrounding Text Body */}
-        <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto scroll-smooth px-5 py-4 space-y-3.5 text-base leading-relaxed select-none">
+        <div
+          className="max-h-[60dvh] sm:max-h-80 overflow-y-auto overscroll-contain touch-pan-y scroll-smooth px-5 py-4 space-y-3.5 text-base leading-relaxed select-text"
+          data-scrollable="true"
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
           {paragraphGroups.length === 0 ? (
             <p className="text-sm text-neutral-500 italic text-center py-6">
               Load or select a document to inspect surrounding context words.

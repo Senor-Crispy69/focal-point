@@ -1191,5 +1191,98 @@ describe('10. iOS HIG Native UI & Ergonomics Render Verification', () => {
     expect(quickPasteHtml).toContain('backdrop-blur-md bg-neutral-900/80');
     expect(quickPasteHtml).toContain('min-h-[44px] min-w-[44px]');
   });
+
+  it('enforces fixed iOS Safari/PWA viewport lock on App shell and granular scroll isolation on all scrollable containers', () => {
+    const sampleDoc = BUILT_IN_SAMPLE_DOCUMENTS[0];
+    const payload = tokenizeDocument(sampleDoc);
+
+    const appHtml = renderToStaticMarkup(React.createElement(App));
+    expect(appHtml).toContain('fixed inset-0 w-screen h-[100dvh] overflow-hidden');
+    expect(appHtml).toContain('flex flex-col');
+    expect(appHtml).toContain('bg-neutral-950 select-none');
+    expect(appHtml).toContain('overscroll-none touch-none');
+    expect(appHtml).toContain('data-testid="reader-stage"');
+
+    const scrollableRenders = [
+      renderToStaticMarkup(
+        React.createElement(ContextDrawer, {
+          tokens: payload.tokens,
+          currentWordIndex: 0,
+          settings: DEFAULT_RSVP_SETTINGS,
+          bionicModeEnabled: false,
+          isOpen: true,
+          onClose: () => {},
+          seekToIndex: () => {},
+          documentTitle: sampleDoc.title,
+        })
+      ),
+      renderToStaticMarkup(
+        React.createElement(LibraryDashboard, {
+          documents: BUILT_IN_SAMPLE_DOCUMENTS,
+          activeDocumentId: sampleDoc.id,
+          progressMap: {},
+          bookmarks: [],
+          recentSessions: [],
+          settings: DEFAULT_RSVP_SETTINGS,
+          onSelectDocument: () => {},
+          onDeleteDocument: () => {},
+          onRemoveBookmark: () => {},
+          onOpenRawTextModal: () => {},
+          onExportBackup: () => {},
+          onImportBackup: async () => {},
+        })
+      ),
+      renderToStaticMarkup(
+        React.createElement(SettingsModal, {
+          isOpen: true,
+          onClose: () => {},
+          settings: DEFAULT_RSVP_SETTINGS,
+          onUpdateSettings: () => {},
+          onResetDefaults: () => {},
+          onApplyPreset: () => {},
+        })
+      ),
+      renderToStaticMarkup(
+        React.createElement(RetentionQuizModal, {
+          isOpen: true,
+          onClose: () => {},
+          document: sampleDoc,
+          settings: DEFAULT_RSVP_SETTINGS,
+          readingWPM: 350,
+          effectiveWPM: 340,
+          onCompleteQuiz: () => {},
+        })
+      ),
+      renderToStaticMarkup(
+        React.createElement(TextConversionsView, {
+          documents: BUILT_IN_SAMPLE_DOCUMENTS,
+          activeDocumentId: sampleDoc.id,
+          settings: DEFAULT_RSVP_SETTINGS,
+          onUpdateSettings: () => {},
+          onApplyToDocument: async () => {},
+          onSaveAsNewDocument: async () => {},
+          onBatchConvertDocuments: async () => 0,
+        })
+      ),
+      renderToStaticMarkup(
+        React.createElement(ShortcutCheatsheetModal, {
+          isOpen: true,
+          onClose: () => {},
+        })
+      ),
+      renderToStaticMarkup(
+        React.createElement(RawTextModal, {
+          isOpen: true,
+          onClose: () => {},
+          onDocumentIngested: () => {},
+        })
+      ),
+    ];
+
+    for (const rendered of scrollableRenders) {
+      expect(rendered).toContain('overflow-y-auto overscroll-contain touch-pan-y');
+      expect(rendered).toContain('data-scrollable="true"');
+    }
+  });
 });
 

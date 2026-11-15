@@ -454,7 +454,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
       data-testid="raw-text-modal"
     >
       <div
-        className="w-full max-w-2xl mx-auto rounded-t-3xl border-t border-x border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
+        className="w-full max-w-2xl mx-auto rounded-t-3xl border-t border-x border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] pb-[env(safe-area-inset-bottom)]"
         style={{
           color: 'var(--text-primary, #E5E5E5)',
         }}
@@ -486,7 +486,13 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleStartReading} className="p-6 space-y-4 overflow-y-auto flex-1">
+        <form
+          onSubmit={handleStartReading}
+          className="p-6 space-y-4 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0"
+          data-scrollable="true"
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl border border-neutral-800/60 bg-neutral-950/40">
             <div className="sm:col-span-2 space-y-1.5">
               <label
@@ -502,7 +508,7 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Q3 Research Paper or Chapter 4 Notes"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border border-neutral-800/60 bg-neutral-900/90 text-sm focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border border-neutral-800/60 bg-neutral-900/90 text-sm focus:outline-none select-text"
                 style={{
                   color: 'var(--text-primary, #E5E5E5)',
                 }}
@@ -560,10 +566,13 @@ export const RawTextModal: React.FC<RawTextModalProps> = ({
                 if (conversionNote) setConversionNote(null);
               }}
               placeholder="Paste any article, essay, book chapter, or Markdown notes here..."
-              className="w-full p-3.5 rounded-2xl border border-neutral-800/60 bg-neutral-900/90 text-sm leading-relaxed font-sans resize-y focus:outline-none"
+              className="w-full p-3.5 rounded-2xl border border-neutral-800/60 bg-neutral-900/90 text-sm leading-relaxed font-sans resize-y focus:outline-none overscroll-contain touch-pan-y select-text"
               style={{
                 color: 'var(--text-primary, #E5E5E5)',
               }}
+              data-scrollable="true"
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchMove={(e) => e.stopPropagation()}
               data-testid="raw-text-textarea"
             />
 

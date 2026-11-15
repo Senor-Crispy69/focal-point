@@ -117,7 +117,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
       }}
     >
       <div
-        className="min-h-screen transition-colors duration-150"
+        className="fixed inset-0 w-screen h-[100dvh] overflow-hidden overscroll-none transition-colors duration-150"
         style={{
           backgroundColor: palette.bgPrimary,
           color: palette.textPrimary,

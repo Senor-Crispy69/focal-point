@@ -174,7 +174,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
       data-testid="retention-quiz-modal"
     >
       <div
-        className="w-full max-w-3xl mx-auto max-h-[92vh] flex flex-col rounded-t-3xl border-t border-x border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)]"
+        className="w-full max-w-3xl mx-auto max-h-[90dvh] flex flex-col rounded-t-3xl border-t border-x border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)]"
         style={{
           color: palette.textPrimary,
         }}
@@ -212,7 +212,12 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
         </div>
 
         {/* Scrollable Questions Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <div
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-6 py-5 space-y-5"
+          data-scrollable="true"
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
           {questions.length === 0 ? (
             <div className="text-center py-8 text-sm opacity-75 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-6">
               This document is too short to generate retention questions. Load a longer

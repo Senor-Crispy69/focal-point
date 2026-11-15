@@ -109,9 +109,12 @@ export const TransportBar: React.FC<TransportBarProps> = ({
               max={Math.max(0, telemetry.totalWords - 1)}
               value={telemetry.currentWordIndex}
               onChange={(e) => controls.seekToIndex(Number(e.target.value))}
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchMove={(e) => e.stopPropagation()}
+              onTouchEnd={(e) => e.stopPropagation()}
               disabled={telemetry.totalWords === 0}
               aria-label="Reading progress scrubber"
-              className="w-full h-2 rounded-full cursor-pointer"
+              className="w-full h-2 rounded-full cursor-pointer touch-pan-x"
               style={{
                 accentColor: orpColor,
               }}

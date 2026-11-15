@@ -103,7 +103,7 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
       }}
     >
       <div
-        className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl border-t border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-neutral-100 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out"
+        className="relative w-full max-w-4xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border-t border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 text-neutral-100 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out"
         onClick={(e) => e.stopPropagation()}
       >
         {/* iOS Drag Handle Pill */}
@@ -156,7 +156,12 @@ export const ShortcutCheatsheetModal: React.FC<ShortcutCheatsheetModalProps> = (
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <div
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-5 sm:p-6 space-y-6"
+          data-scrollable="true"
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
           {/* 2x2 Grid of Keyboard Shortcut Categories */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {CATEGORY_ORDER.map((category) => {
