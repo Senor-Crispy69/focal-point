@@ -211,7 +211,7 @@ export const App: React.FC = () => {
       if (!target) return;
       if (
         target.closest(
-          '[data-scrollable="true"], .overflow-y-auto, input[type="range"], textarea'
+          'button, a, [role="button"], input, select, textarea, [data-scrollable="true"], .overflow-y-auto'
         )
       ) {
         return;
