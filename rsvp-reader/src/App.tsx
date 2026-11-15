@@ -14,9 +14,9 @@ import {
   Sparkles,
   User as UserIcon,
   Wand2,
-  Zap,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
+import logoImg from './assets/logo.png';
 import { IngestedDocument, PlaybackState, ThemeId } from './types/rsvp';
 import {
   LibraryDashboard,
@@ -703,20 +703,28 @@ export const App: React.FC = () => {
         >
           <div className="max-w-6xl mx-auto px-3 sm:px-4 min-h-[52px] py-1.5 flex items-center justify-between gap-2">
             {/* Brand Logo & Segmented Desktop Navigation */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('reader')}
-                className="min-h-[44px] min-w-[44px] px-2 rounded-2xl flex items-center gap-2 font-semibold tracking-tight text-base focus:outline-none active:scale-95 transition-transform"
+                className="min-h-[44px] px-1 sm:px-2 rounded-2xl flex items-center gap-2 font-semibold tracking-tight text-base focus:outline-none active:scale-95 transition-transform shrink-0"
                 data-testid="brand-home-btn"
+                aria-label="Focal Point Home"
               >
                 <span
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0"
-                  style={{ backgroundColor: orpColor }}
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center bg-black border border-neutral-700/80 shadow-sm shrink-0 overflow-hidden"
+                  title="Focal Point"
                 >
-                  <Zap className="w-4 h-4 fill-current" />
+                  <img
+                    src={logoImg}
+                    alt="Focal Point Balance Scale Logo"
+                    className="w-full h-full object-contain p-0.5"
+                  />
                 </span>
-                <span className="truncate font-bold tracking-tight">
+                <span
+                  className="font-black sm:font-extrabold tracking-tight text-base sm:text-lg whitespace-nowrap shrink-0 drop-shadow-sm select-none"
+                  style={{ color: palette.textPrimary }}
+                >
                   Focal<span style={{ color: orpColor }}>Point</span>
                 </span>
               </button>
@@ -902,7 +910,7 @@ export const App: React.FC = () => {
                   setRawTextModalOpen(true);
                 }}
                 title="Paste or type custom text"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
+                className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
                   borderColor: palette.borderColor,
                   color: palette.textPrimary,
@@ -935,7 +943,7 @@ export const App: React.FC = () => {
                   setShortcutsModalOpen(true);
                 }}
                 title="Keyboard Shortcuts & Gestures (?)"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
+                className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-2.5 rounded-2xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 transition-all active:scale-95"
                 style={{
                   borderColor: palette.borderColor,
                   color: palette.textPrimary,
