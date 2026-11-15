@@ -314,7 +314,7 @@ function loadAllBookmarksInternal(): Bookmark[] {
   }
 }
 
-function saveAllBookmarksInternal(bookmarks: Bookmark[]): void {
+export function saveAllBookmarksInternal(bookmarks: Bookmark[]): void {
   writeRawItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(bookmarks));
 }
 
@@ -394,14 +394,14 @@ export function toggleBookmarkAtIndex(
   docId: string,
   wordIndex: number,
   tokens: RSVPToken[]
-): { added: boolean; bookmark?: Bookmark } {
+): { added: boolean; bookmark?: Bookmark; removedId?: string } {
   const all = loadAllBookmarksInternal();
   const safeIndex = Math.max(0, Math.floor(wordIndex));
   const existing = all.find((b) => b.documentId === docId && b.wordIndex === safeIndex);
 
   if (existing) {
     removeBookmark(existing.id);
-    return { added: false };
+    return { added: false, removedId: existing.id };
   }
 
   const created = addBookmark(docId, safeIndex, tokens);

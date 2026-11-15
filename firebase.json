@@ -1,4 +1,23 @@
 {
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "FocalPoint RSVP",
+        "supportEmail": "harrymaguire713@gmail.com",
+        "authorizedRedirectUris": [
+          "https://focalpoint-rsvp.firebaseapp.com/__/auth/handler",
+          "https://focalpoint-rsvp.web.app/__/auth/handler",
+          "http://localhost:5173"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "nam5"
+  },
   "hosting": {
     "public": "rsvp-reader/dist",
     "ignore": [
@@ -14,4 +33,3 @@
     ]
   }
 }
-

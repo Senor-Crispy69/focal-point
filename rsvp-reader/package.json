@@ -10,6 +10,7 @@
     "test": "vitest"
   },
   "dependencies": {
+    "firebase": "^13.3.0",
     "jszip": "^3.10.1",
     "lucide-react": "^0.454.0",
     "pdfjs-dist": "^4.7.76",

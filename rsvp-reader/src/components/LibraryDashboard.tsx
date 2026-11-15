@@ -39,6 +39,7 @@ export interface LibraryDashboardProps {
   onQuickPaste?: () => void;
   onExportBackup: () => Promise<void> | void;
   onImportBackup: (jsonString: string) => Promise<void> | void;
+  onRestoreSamples?: () => void;
   ingestionSlot?: React.ReactNode;
 }
 
@@ -65,6 +66,7 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
   onQuickPaste,
   onExportBackup,
   onImportBackup,
+  onRestoreSamples,
   ingestionSlot,
 }) => {
   const palette = THEME_PALETTES[settings.activeTheme] ?? THEME_PALETTES['oled-dark'];
@@ -341,6 +343,54 @@ export const LibraryDashboard: React.FC<LibraryDashboardProps> = ({
               })}
             </div>
           )}
+        </div>
+      ) : filteredDocuments.length === 0 ? (
+        <div
+          className="p-8 sm:p-12 rounded-3xl backdrop-blur-md bg-neutral-900/80 border border-neutral-800/60 text-center space-y-4 shadow-xl"
+          data-testid="library-empty-state"
+        >
+          <div
+            className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center text-white shadow-lg"
+            style={{ backgroundColor: `${orpColor}22`, border: `1px solid ${orpColor}44` }}
+          >
+            <BookOpen className="w-8 h-8" style={{ color: orpColor }} />
+          </div>
+
+          <div className="max-w-md mx-auto space-y-2">
+            <h3 className="text-xl font-bold tracking-tight text-white">
+              {filterTab === 'samples'
+                ? 'No Sample Texts in Library'
+                : 'Your Reading Library is Empty'}
+            </h3>
+            <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
+              {filterTab === 'samples'
+                ? 'Load the curated scientific RSVP texts to test focal alignment, pacing, and retention quizzes.'
+                : 'Upload an EPUB, PDF, Markdown, or text file, paste text from your clipboard, or load built-in sample texts to test out RSVP pacing.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {onOpenRawTextModal && (
+              <button
+                type="button"
+                onClick={onOpenRawTextModal}
+                className="min-h-[44px] px-5 py-2.5 rounded-2xl text-xs font-semibold text-white shadow-md active:scale-95 transition-all cursor-pointer"
+                style={{ backgroundColor: orpColor }}
+              >
+                Paste or Type Text
+              </button>
+            )}
+            {onRestoreSamples && (
+              <button
+                type="button"
+                onClick={onRestoreSamples}
+                className="min-h-[44px] px-5 py-2.5 rounded-2xl text-xs font-semibold text-neutral-200 border border-neutral-700/80 hover:bg-neutral-800/80 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" style={{ color: orpColor }} />
+                <span>Load Sample Texts</span>
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         /* iOS Books / Inset Grouped Documents Grid */

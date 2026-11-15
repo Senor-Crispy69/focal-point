@@ -129,7 +129,7 @@ export interface AppStoreState {
     wordIndex: number,
     docId?: string,
     tokens?: RSVPToken[]
-  ) => { added: boolean; bookmark?: Bookmark };
+  ) => { added: boolean; bookmark?: Bookmark; removedId?: string };
   recordSessionLog: (log: ReadingSessionLog) => void;
   addSessionLog: (log: ReadingSessionLog) => void;
   recordQuizResult: (result: RetentionQuizResult) => void;
@@ -169,7 +169,7 @@ function buildReadingProgress(
 }
 
 export function useAppStoreInternal(options: UseAppStoreOptions = {}): AppStoreState {
-  const { autoInitSamples = true, progressSaveIntervalMs = 2000 } = options;
+  const { autoInitSamples = false, progressSaveIntervalMs = 2000 } = options;
 
   const payloadCacheRef = useRef<Map<string, TokenizedPayload>>(new Map());
   const latestProgressRef = useRef<ReadingProgress | null>(null);

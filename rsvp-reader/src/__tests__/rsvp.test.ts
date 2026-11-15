@@ -87,6 +87,7 @@ import {
   clearQuizResults,
   exportLibraryBackup,
   importLibraryBackup,
+  setLastActiveDocumentId,
 } from '../storage/localPersistence';
 import { generateRetentionQuiz } from '../quiz/retentionQuizGenerator';
 import type {
@@ -95,6 +96,10 @@ import type {
   RetentionQuizResult,
   ReticleStyle,
 } from '../types/rsvp';
+import { MadeByMalcolmView, MALCOLM_LINKEDIN_URL } from '../components/MadeByMalcolmView';
+import { AuthAccountModal } from '../firebase/AuthAccountModal';
+import { firebaseConfig } from '../firebase/firebaseConfig';
+import { useAppStoreInternal } from '../storage/useAppStore';
 
 describe('1. ORP & Ergonomics Engine (Agent 4)', () => {
   it('computes exact focal character indices (0 through 4) for word lengths 1 to 25+', () => {
@@ -1417,4 +1422,137 @@ describe('10. iOS HIG Native UI & Ergonomics Render Verification', () => {
     expect(stageHtml).toContain('letter-spacing:0.01em');
   });
 });
+
+describe('11. Public Production Launch, Firebase Auth, Made by Malcolm & Clean Library', () => {
+  it('initializes Firebase with project focalpoint-rsvp and Google auth domain', () => {
+    expect(firebaseConfig.projectId).toBe('focalpoint-rsvp');
+    expect(firebaseConfig.authDomain).toBe('focalpoint-rsvp.firebaseapp.com');
+    expect(firebaseConfig.appId).toBe('1:168867350277:web:7289608a172c1b9e48196c');
+  });
+
+  it('renders Made by Malcolm page with direct inspiration from hprsvp.ai.studio', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(MadeByMalcolmView, {
+        isOpen: true,
+        onClose: () => {},
+      })
+    );
+
+    // Attribution & High School details
+    expect(html).toContain('Malcolm Baldwin');
+    expect(html).toContain('Student at Conestoga High School');
+    expect(html).toContain('Berwyn, PA');
+    expect(html).toContain('linkedin.com/in/malcolm-baldwin-jr-247296261');
+    expect(html).toContain('Connect on LinkedIn');
+
+    // Architecture & Engine principles
+    expect(html).toContain('ORP Saccade Elimination');
+    expect(html).toContain('Cognitive Lingering Pauses');
+    expect(html).toContain('High-Frequency Drift-Free Engine');
+    expect(html).toContain('Secure Cloud Firestore Sync');
+  });
+
+  it('renders AuthAccountModal enforcing Google Sign-In only and cloud telemetry', () => {
+    const signedOutHtml = renderToStaticMarkup(
+      React.createElement(AuthAccountModal, {
+        isOpen: true,
+        onClose: () => {},
+        currentUser: null,
+        syncStatus: { isSyncing: false, lastSyncedAt: null, error: null, docsSynced: 0 },
+        onTriggerSync: async () => {},
+      })
+    );
+
+    expect(signedOutHtml).toContain('Sign in to FocalPoint');
+    expect(signedOutHtml).toContain('Google Sign-In Only');
+    expect(signedOutHtml).toContain('Continue with Google');
+    expect(signedOutHtml).toContain('Only Google Authentication is enabled. No password required.');
+
+    const signedInHtml = renderToStaticMarkup(
+      React.createElement(AuthAccountModal, {
+        isOpen: true,
+        onClose: () => {},
+        currentUser: {
+          uid: 'user_1234567890',
+          email: 'reader@example.com',
+          displayName: 'Malcolm Reader',
+          photoURL: 'https://example.com/avatar.jpg',
+        } as any,
+        syncStatus: {
+          isSyncing: false,
+          lastSyncedAt: 1731675600000,
+          error: null,
+          docsSynced: 8,
+        },
+        onTriggerSync: async () => {},
+      })
+    );
+
+    expect(signedInHtml).toContain('Your Cloud Account');
+    expect(signedInHtml).toContain('Malcolm Reader');
+    expect(signedInHtml).toContain('reader@example.com');
+    expect(signedInHtml).toContain('8 documents saved in cloud');
+    expect(signedInHtml).toContain('Sign Out');
+    expect(signedInHtml).toContain('Sync Now');
+  });
+
+  it('guarantees clean library by default with zero mock documents for new public users', () => {
+    setLastActiveDocumentId(null);
+    let capturedDocs: IngestedDocument[] = ['initial' as any];
+    let capturedActiveId: string | null = 'not-null';
+    const TestComponent = () => {
+      const store = useAppStoreInternal();
+      capturedDocs = store.documents;
+      capturedActiveId = store.activeDocumentId;
+      return null;
+    };
+    renderToStaticMarkup(React.createElement(TestComponent));
+    expect(capturedDocs).toEqual([]);
+    expect(capturedActiveId).toBeNull();
+  });
+
+  it('renders empty library state with clear CTA and Load Sample Texts action', () => {
+    let restored = false;
+    const emptyLibHtml = renderToStaticMarkup(
+      React.createElement(LibraryDashboard, {
+        documents: [],
+        activeDocumentId: null,
+        progressMap: {},
+        bookmarks: [],
+        settings: DEFAULT_RSVP_SETTINGS,
+        onSelectDocument: () => {},
+        onDeleteDocument: () => {},
+        onRemoveBookmark: () => {},
+        onExportBackup: () => {},
+        onImportBackup: () => {},
+        onRestoreSamples: () => {
+          restored = true;
+        },
+      })
+    );
+
+    expect(emptyLibHtml).toContain('data-testid="library-empty-state"');
+    expect(emptyLibHtml).toContain('Your Reading Library is Empty');
+    expect(emptyLibHtml).toContain('Load Sample Texts');
+  });
+
+  it('renders public launch footer and header branding for Malcolm Baldwin', () => {
+    const appHtml = renderToStaticMarkup(React.createElement(App));
+
+    // Header Malcolm button
+    expect(appHtml).toContain('data-testid="nav-made-by-malcolm"');
+    expect(appHtml).toContain('Made by Malcolm');
+
+    // Header Google Sign-In button
+    expect(appHtml).toContain('data-testid="auth-account-btn"');
+    expect(appHtml).toContain('Sign In');
+
+    // Public footer
+    expect(appHtml).toContain('Developed &amp; Engineered by');
+    expect(appHtml).toContain('Malcolm Baldwin');
+    expect(appHtml).toContain('Student at Conestoga High School');
+    expect(appHtml).toContain('linkedin.com/in/malcolm-baldwin-jr-247296261');
+  });
+});
+
 

@@ -2,14 +2,21 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BarChart3,
   BookOpen,
+  Cloud,
+  ExternalLink,
   FileText,
   HelpCircle,
   Library,
+  LogIn,
   Palette,
+  RefreshCw,
   Settings,
+  Sparkles,
+  User as UserIcon,
   Wand2,
   Zap,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import { IngestedDocument, PlaybackState, ThemeId } from './types/rsvp';
 import {
   LibraryDashboard,
@@ -42,6 +49,23 @@ import { SettingsModal } from './settings';
 import { useAppStore } from './storage';
 import { AnalyticsDashboard, createSessionTracker } from './analytics';
 import { RetentionQuizModal } from './quiz';
+import { subscribeToAuthState } from './firebase/firebaseConfig';
+import {
+  syncUserData,
+  syncUserProfileAndSettingsToCloud,
+  saveDocumentToCloud,
+  deleteDocumentFromCloud,
+  saveBookmarkToCloud,
+  deleteBookmarkFromCloud,
+  saveSessionLogToCloud,
+  saveQuizResultToCloud,
+  type CloudSyncStatus,
+} from './firebase/cloudSyncService';
+import { AuthAccountModal } from './firebase/AuthAccountModal';
+import {
+  MadeByMalcolmView,
+  MALCOLM_LINKEDIN_URL,
+} from './components/MadeByMalcolmView';
 
 type ActiveTab = 'reader' | 'library' | 'conversions' | 'analytics';
 
@@ -89,8 +113,18 @@ export const App: React.FC = () => {
   const [shortcutsModalOpen, setShortcutsModalOpen] = useState(false);
   const [rawTextModalOpen, setRawTextModalOpen] = useState(false);
   const [quizModalOpen, setQuizModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [malcolmModalOpen, setMalcolmModalOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMouseIdle, setIsMouseIdle] = useState(false);
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>({
+    isSyncing: false,
+    lastSyncedAt: null,
+    error: null,
+    docsSynced: 0,
+  });
 
   const mouseIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionTrackerRef = useRef<ReturnType<typeof createSessionTracker> | null>(
@@ -101,6 +135,64 @@ export const App: React.FC = () => {
     effectiveWPM: number;
     readingWPM: number;
   } | null>(null);
+
+  const handleTriggerSync = useCallback(async () => {
+    if (!currentUser) return;
+    setSyncStatus((s) => ({ ...s, isSyncing: true, error: null }));
+    try {
+      const result = await syncUserData(currentUser);
+      await store.refreshLibrary();
+      setSyncStatus({
+        isSyncing: false,
+        lastSyncedAt: Date.now(),
+        error: null,
+        docsSynced: result.documentsCount,
+      });
+    } catch (err: any) {
+      console.error('[CloudSync] Sync failed:', err);
+      setSyncStatus((s) => ({
+        ...s,
+        isSyncing: false,
+        error: err?.message || 'Sync failed',
+      }));
+    }
+  }, [currentUser, store]);
+
+  // Firebase Auth state listener and initial cloud sync
+  useEffect(() => {
+    const unsub = subscribeToAuthState(async (user) => {
+      setCurrentUser(user);
+      if (user) {
+        setSyncStatus((s) => ({ ...s, isSyncing: true }));
+        try {
+          const result = await syncUserData(user);
+          await store.refreshLibrary();
+          setSyncStatus({
+            isSyncing: false,
+            lastSyncedAt: Date.now(),
+            error: null,
+            docsSynced: result.documentsCount,
+          });
+        } catch (err: any) {
+          console.error('[Auth] Initial sync error:', err);
+          setSyncStatus((s) => ({
+            ...s,
+            isSyncing: false,
+            error: err?.message || 'Sync error',
+          }));
+        }
+      } else {
+        setSyncStatus({
+          isSyncing: false,
+          lastSyncedAt: null,
+          error: null,
+          docsSynced: 0,
+        });
+      }
+    });
+
+    return () => unsub();
+  }, [store]);
 
   // Lock viewport against iOS Safari/PWA document pull-to-refresh & elastic rubber-band outside scroll containers
   useEffect(() => {
@@ -149,11 +241,16 @@ export const App: React.FC = () => {
         const log = sessionTrackerRef.current.finalizeSession();
         if (log) {
           recordSessionLog(log);
+          if (currentUser) {
+            saveSessionLogToCloud(currentUser, log).catch((err) =>
+              console.warn('[CloudSync] Session save error:', err)
+            );
+          }
         }
         sessionTrackerRef.current = null;
       }
     };
-  }, [activeDocument?.id]);
+  }, [activeDocument?.id, currentUser, recordSessionLog]);
 
   // Core RSVP Playback Engine
   const initialWordIndex = activeProgress?.currentWordIndex ?? 0;
@@ -187,6 +284,11 @@ export const App: React.FC = () => {
         const log = sessionTrackerRef.current.finalizeSession();
         if (log) {
           recordSessionLog(log);
+          if (currentUser) {
+            saveSessionLogToCloud(currentUser, log).catch((err) =>
+              console.warn('[CloudSync] Session save error:', err)
+            );
+          }
         }
         lastCompletedSessionRef.current = {
           sessionId: log?.sessionId,
@@ -296,16 +398,28 @@ export const App: React.FC = () => {
 
   const handleToggleBookmark = useCallback(() => {
     if (!activeDocumentId) return;
-    toggleBookmark(
+    const result = toggleBookmark(
       telemetry.currentWordIndex,
       activeDocumentId,
       activeTokenizedPayload?.tokens
     );
+    if (currentUser && result) {
+      if (result.added && result.bookmark) {
+        saveBookmarkToCloud(currentUser, result.bookmark).catch((err) =>
+          console.warn('[CloudSync] Bookmark save error:', err)
+        );
+      } else if (!result.added && result.removedId) {
+        deleteBookmarkFromCloud(currentUser, result.removedId).catch((err) =>
+          console.warn('[CloudSync] Bookmark delete error:', err)
+        );
+      }
+    }
   }, [
     activeDocumentId,
     telemetry.currentWordIndex,
     activeTokenizedPayload?.tokens,
     toggleBookmark,
+    currentUser,
   ]);
 
   // Global Keyboard Shortcuts (active on Reader view)
@@ -368,10 +482,16 @@ export const App: React.FC = () => {
         };
       }
       await addDocument(targetDoc, undefined, true);
+      if (currentUser) {
+        saveDocumentToCloud(currentUser, targetDoc).catch((err) =>
+          console.warn('[CloudSync] Doc save error:', err)
+        );
+      }
       setActiveTab('reader');
     },
     [
       addDocument,
+      currentUser,
       settings.autoConvertOnIngest,
       settings.headingAsteriskPlacement,
       settings.longSentenceWordThreshold,
@@ -585,6 +705,20 @@ export const App: React.FC = () => {
                   <BarChart3 className="w-4 h-4" />
                   <span>Analytics</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    controls.pause();
+                    setMalcolmModalOpen(true);
+                  }}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                  title="Developed & Engineered by Malcolm Baldwin — Student at Conestoga High School"
+                  data-testid="nav-made-by-malcolm"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Made by Malcolm</span>
+                </button>
               </nav>
             </div>
 
@@ -597,6 +731,58 @@ export const App: React.FC = () => {
                   onOpenRawModalFallback={() => setRawTextModalOpen(true)}
                 />
               </div>
+
+              {/* Account / Google Sign-In Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  controls.pause();
+                  setAuthModalOpen(true);
+                }}
+                title={
+                  currentUser
+                    ? `Signed in as ${currentUser.displayName || currentUser.email} (Cloud Sync Active)`
+                    : 'Sign in with Google'
+                }
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold backdrop-blur-md border transition-all active:scale-95"
+                style={{
+                  borderColor: currentUser
+                    ? 'rgba(52, 211, 153, 0.4)'
+                    : palette.borderColor,
+                  backgroundColor: currentUser
+                    ? 'rgba(5, 150, 105, 0.15)'
+                    : 'rgba(255, 255, 255, 0.08)',
+                  color: currentUser ? '#34d399' : palette.textPrimary,
+                }}
+                data-testid="auth-account-btn"
+              >
+                {currentUser ? (
+                  <>
+                    {currentUser.photoURL ? (
+                      <img
+                        src={currentUser.photoURL}
+                        alt={currentUser.displayName || 'User'}
+                        className="w-5 h-5 rounded-full object-cover border border-emerald-400 shrink-0"
+                      />
+                    ) : (
+                      <span className="w-5 h-5 rounded-full bg-emerald-700 text-white text-[10px] flex items-center justify-center font-bold shrink-0">
+                        {(currentUser.displayName || currentUser.email || 'U')[0].toUpperCase()}
+                      </span>
+                    )}
+                    <span className="hidden md:inline max-w-[90px] truncate">
+                      {currentUser.displayName?.split(' ')[0] || 'Account'}
+                    </span>
+                    {syncStatus.isSyncing && (
+                      <RefreshCw className="w-3 h-3 animate-spin text-amber-400 shrink-0" />
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4 text-red-400" />
+                    <span className="hidden sm:inline">Sign In</span>
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"
@@ -742,8 +928,23 @@ export const App: React.FC = () => {
             recentSessions={sessions}
             settings={settings}
             onSelectDocument={handleSelectDocumentFromLibrary}
-            onDeleteDocument={(docId) => deleteDocument(docId)}
-            onRemoveBookmark={(bmId) => removeBookmarkItem(bmId)}
+            onDeleteDocument={async (docId) => {
+              await deleteDocument(docId);
+              if (currentUser) {
+                deleteDocumentFromCloud(currentUser, docId).catch((err) =>
+                  console.warn('[CloudSync] Doc delete error:', err)
+                );
+              }
+            }}
+            onRemoveBookmark={(bmId) => {
+              removeBookmarkItem(bmId);
+              if (currentUser) {
+                deleteBookmarkFromCloud(currentUser, bmId).catch((err) =>
+                  console.warn('[CloudSync] Bookmark delete error:', err)
+                );
+              }
+            }}
+            onRestoreSamples={store.restoreSampleDocuments}
             onOpenRawTextModal={() => setRawTextModalOpen(true)}
             onQuickPaste={handleQuickPasteFallback}
             onExportBackup={handleExportLibraryJson}
@@ -908,7 +1109,53 @@ export const App: React.FC = () => {
           </nav>
         )}
 
+        {/* Footer: Developed & Engineered by Malcolm Baldwin */}
+        {!isFullscreen && (
+          <footer
+            className="w-full py-2 px-3 backdrop-blur-md bg-neutral-900/60 border-t border-neutral-800/40 text-center text-[11px] flex flex-wrap items-center justify-center gap-2 z-20 shrink-0"
+            style={{ borderColor: palette.borderColor, color: palette.textMuted }}
+          >
+            <span>
+              Developed &amp; Engineered by{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  controls.pause();
+                  setMalcolmModalOpen(true);
+                }}
+                className="font-semibold text-stone-200 hover:text-white underline transition-colors cursor-pointer"
+              >
+                Malcolm Baldwin
+              </button>{' '}
+              — Student at Conestoga High School
+            </span>
+            <span className="text-stone-600">•</span>
+            <a
+              href={MALCOLM_LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-400 hover:text-blue-300 font-medium inline-flex items-center gap-1 transition-colors"
+            >
+              <span>LinkedIn</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </footer>
+        )}
+
         {/* Modals */}
+        <AuthAccountModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          currentUser={currentUser}
+          syncStatus={syncStatus}
+          onTriggerSync={handleTriggerSync}
+        />
+
+        <MadeByMalcolmView
+          isOpen={malcolmModalOpen}
+          onClose={() => setMalcolmModalOpen(false)}
+        />
+
         <RawTextModal
           isOpen={rawTextModalOpen}
           onClose={() => setRawTextModalOpen(false)}
@@ -946,7 +1193,14 @@ export const App: React.FC = () => {
             telemetry.currentWPM
           }
           sessionId={lastCompletedSessionRef.current?.sessionId}
-          onCompleteQuiz={(result) => recordQuizResult(result)}
+          onCompleteQuiz={(result) => {
+            recordQuizResult(result);
+            if (currentUser) {
+              saveQuizResultToCloud(currentUser, result).catch((err) =>
+                console.warn('[CloudSync] Quiz save error:', err)
+              );
+            }
+          }}
           onViewAnalytics={() => setActiveTab('analytics')}
         />
       </div>
