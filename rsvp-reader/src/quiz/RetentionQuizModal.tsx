@@ -1,24 +1,39 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Award,
   BarChart3,
   BookOpen,
   Brain,
   CheckCircle2,
+  Copy,
+  Quote,
   RefreshCw,
+  SlidersHorizontal,
   Sparkles,
   X,
   XCircle,
 } from 'lucide-react';
 import {
   IngestedDocument,
-  RetentionQuestion,
   RetentionQuizAnswer,
   RetentionQuizResult,
   RSVPSettings,
 } from '../types/rsvp';
 import { THEME_PALETTES } from '../components/ThemeProvider';
-import { generateRetentionQuiz } from './retentionQuizGenerator';
+import {
+  CognitiveTier,
+  MAX_ASSESSMENT_QUESTIONS,
+  MIN_ASSESSMENT_QUESTIONS,
+  OPTION_KEYS,
+  OptionKey,
+  getCognitiveBatteryMode,
+} from './assessmentTypes';
+import {
+  evaluateQuestionResponse,
+  generateCognitiveAssessment,
+} from './cognitiveAssessmentEngine';
+import { clampQuestionCount } from './tierPlanner';
 
 export interface RetentionQuizModalProps {
   isOpen: boolean;
@@ -29,13 +44,39 @@ export interface RetentionQuizModalProps {
   effectiveWPM: number;
   sessionId?: string;
   onCompleteQuiz: (result: RetentionQuizResult) => void;
+  onUpdateSettings?: (partial: Partial<RSVPSettings>) => void;
   onViewAnalytics?: () => void;
 }
 
-const QUESTION_TYPE_LABELS: Record<RetentionQuestion['type'], string> = {
-  'key-concept': 'Key Concept Recall',
-  'fact-recall': 'Detail & Figure Recall',
-  'structure-synthesis': 'Passage & Synthesis',
+const TIER_META: Record<
+  CognitiveTier,
+  { label: string; color: string; bg: string }
+> = {
+  surface_recall: {
+    label: 'Surface Recall',
+    color: '#38BDF8',
+    bg: 'rgba(56, 189, 248, 0.14)',
+  },
+  core_concept: {
+    label: 'Core Concept',
+    color: '#A78BFA',
+    bg: 'rgba(167, 139, 250, 0.14)',
+  },
+  inference: {
+    label: 'Inference & Causality',
+    color: '#F59E0B',
+    bg: 'rgba(245, 158, 11, 0.14)',
+  },
+  anti_skim: {
+    label: 'Anti-Skim Check',
+    color: '#F43F5E',
+    bg: 'rgba(244, 63, 94, 0.14)',
+  },
+  sequential_flow: {
+    label: 'Sequential Flow',
+    color: '#10B981',
+    bg: 'rgba(16, 185, 129, 0.14)',
+  },
 };
 
 export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
@@ -47,48 +88,88 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
   effectiveWPM,
   sessionId,
   onCompleteQuiz,
+  onUpdateSettings,
   onViewAnalytics,
 }) => {
-  const palette = THEME_PALETTES[settings.activeTheme] ?? THEME_PALETTES['oled-dark'];
+  const palette =
+    THEME_PALETTES[settings.activeTheme] ?? THEME_PALETTES['oled-dark'];
   const orpColor = settings.orpAccentColor || palette.orpAccent;
 
   const [attemptSeed, setAttemptSeed] = useState(0);
-  const [selectedByQuestion, setSelectedByQuestion] = useState<Record<string, number>>({});
+  const [targetCount, setTargetCount] = useState<number>(() =>
+    clampQuestionCount(settings.quizQuestionCount || MIN_ASSESSMENT_QUESTIONS)
+  );
+  const assessmentKey = `${document?.id ?? ''}:${targetCount}:${attemptSeed}`;
+  const activeQuizId = useMemo(() => {
+    if (!isOpen || !document) return '';
+    return `quiz_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }, [isOpen, document?.id, targetCount, attemptSeed]);
+
+  const [selectionState, setSelectionState] = useState<{
+    key: string;
+    quizId: string;
+    selections: Record<number, OptionKey>;
+  }>({ key: assessmentKey, quizId: activeQuizId, selections: {} });
+
+  const selectedByQuestion = useMemo(
+    () =>
+      selectionState.key === assessmentKey &&
+      selectionState.quizId === activeQuizId
+        ? selectionState.selections
+        : {},
+    [selectionState, assessmentKey, activeQuizId]
+  );
+
   const [keyTakeaway, setKeyTakeaway] = useState('');
   const [loggedQuizId, setLoggedQuizId] = useState<string | null>(null);
+  const [copiedJson, setCopiedJson] = useState(false);
   const quizStartMsRef = useRef<number>(Date.now());
-  const activeQuizIdRef = useRef<string>('');
 
-  const questions = useMemo(() => {
-    if (!isOpen || !document) return [];
-    return generateRetentionQuiz(
-      document,
-      settings.quizQuestionCount || 4,
-      attemptSeed
+  // Sync slider with external settings updates
+  useEffect(() => {
+    setTargetCount(
+      clampQuestionCount(settings.quizQuestionCount || MIN_ASSESSMENT_QUESTIONS)
     );
-  }, [isOpen, document, settings.quizQuestionCount, attemptSeed]);
+  }, [settings.quizQuestionCount]);
 
-  // Reset state cleanly whenever modal opens for a document or retries
+  const assessment = useMemo(() => {
+    if (!isOpen || !document) return null;
+    return generateCognitiveAssessment(
+      {
+        text: document.rawText,
+        target_question_count: targetCount,
+      },
+      { seed: attemptSeed }
+    );
+  }, [isOpen, document, targetCount, attemptSeed]);
+
+  const questions = assessment?.questions ?? [];
+  const metadata = assessment?.assessment_metadata ?? null;
+  const batteryMode = getCognitiveBatteryMode(targetCount);
+
+  // Reset auxiliary modal state cleanly whenever modal opens or assessment instance changes
   useEffect(() => {
     if (!isOpen || !document) return;
-    setSelectedByQuestion({});
+    setSelectionState({ key: assessmentKey, quizId: activeQuizId, selections: {} });
     setKeyTakeaway('');
     setLoggedQuizId(null);
+    setCopiedJson(false);
     quizStartMsRef.current = Date.now();
-    activeQuizIdRef.current = `quiz_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  }, [isOpen, document?.id, attemptSeed]);
+  }, [isOpen, document?.id, assessmentKey, activeQuizId]);
 
   const answeredCount = useMemo(
-    () => questions.filter((q) => selectedByQuestion[q.id] !== undefined).length,
+    () =>
+      questions.filter((q) => selectedByQuestion[q.id] !== undefined).length,
     [questions, selectedByQuestion]
   );
 
-  const allAnswered = questions.length > 0 && answeredCount === questions.length;
+  const allAnswered =
+    questions.length > 0 && answeredCount === questions.length;
 
   const correctCount = useMemo(() => {
     return questions.reduce((acc, q) => {
       const sel = selectedByQuestion[q.id];
-      return acc + (sel === q.correctIndex ? 1 : 0);
+      return acc + (sel === q.correct_key ? 1 : 0);
     }, 0);
   }, [questions, selectedByQuestion]);
 
@@ -97,32 +178,41 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
     return Math.round((correctCount / questions.length) * 100);
   }, [correctCount, questions.length]);
 
-  const buildQuizResult = (takeawayOverride?: string): RetentionQuizResult | null => {
+  const buildQuizResult = (
+    takeawayOverride?: string
+  ): RetentionQuizResult | null => {
     if (!document || questions.length === 0) return null;
     const answers: RetentionQuizAnswer[] = questions.map((q) => {
-      const selIdx = selectedByQuestion[q.id] ?? 0;
+      const selectedKey: OptionKey = selectedByQuestion[q.id] ?? 'A';
+      const selectedOptionIndex = Math.max(0, OPTION_KEYS.indexOf(selectedKey));
+      const correctOptionIndex = Math.max(
+        0,
+        OPTION_KEYS.indexOf(q.correct_key)
+      );
       return {
-        questionId: q.id,
+        questionId: String(q.id),
         prompt: q.prompt,
-        selectedOptionIndex: selIdx,
-        correctOptionIndex: q.correctIndex,
-        selectedAnswer: q.options[selIdx] ?? '',
-        correctAnswer: q.options[q.correctIndex] ?? '',
-        isCorrect: selIdx === q.correctIndex,
+        selectedOptionIndex,
+        correctOptionIndex,
+        selectedAnswer: q.options[selectedKey] ?? '',
+        correctAnswer: q.options[q.correct_key] ?? '',
+        isCorrect: selectedKey === q.correct_key,
       };
     });
 
     const trimmedTakeaway = (takeawayOverride ?? keyTakeaway).trim();
     return {
       quizId:
-        activeQuizIdRef.current ||
+        activeQuizId ||
         `quiz_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       documentId: document.id,
       documentTitle: document.title,
       sessionId,
       timestamp: Date.now(),
       readingWPM: Math.round(readingWPM || settings.defaultWPM),
-      effectiveWPM: Math.round(effectiveWPM || readingWPM || settings.defaultWPM),
+      effectiveWPM: Math.round(
+        effectiveWPM || readingWPM || settings.defaultWPM
+      ),
       totalQuestions: questions.length,
       correctAnswers: correctCount,
       scorePercentage,
@@ -134,22 +224,65 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
 
   // Automatically log quiz results to Analytics as soon as all questions are answered
   useEffect(() => {
-    if (!isOpen || !allAnswered || loggedQuizId === activeQuizIdRef.current) {
+    if (
+      !isOpen ||
+      !activeQuizId ||
+      !allAnswered ||
+      loggedQuizId === activeQuizId
+    ) {
       return;
     }
     const result = buildQuizResult();
     if (result) {
-      setLoggedQuizId(result.quizId);
+      setLoggedQuizId(activeQuizId);
       onCompleteQuiz(result);
     }
-  }, [isOpen, allAnswered, loggedQuizId]);
+  }, [isOpen, activeQuizId, allAnswered, loggedQuizId]);
 
-  const handleSelectOption = (questionId: string, optionIdx: number) => {
-    if (selectedByQuestion[questionId] !== undefined) return;
-    setSelectedByQuestion((prev) => ({
-      ...prev,
-      [questionId]: optionIdx,
-    }));
+  const handleSelectOption = (questionId: number, optionKey: OptionKey) => {
+    if (!activeQuizId || selectedByQuestion[questionId] !== undefined) return;
+    setSelectionState((prev) => {
+      const base =
+        prev.key === assessmentKey && prev.quizId === activeQuizId
+          ? prev.selections
+          : {};
+      if (base[questionId] !== undefined) return prev;
+      return {
+        key: assessmentKey,
+        quizId: activeQuizId,
+        selections: {
+          ...base,
+          [questionId]: optionKey,
+        },
+      };
+    });
+  };
+
+  const handleSliderChange = (nextCount: number) => {
+    const clamped = clampQuestionCount(nextCount);
+    const nextKey = `${document?.id ?? ''}:${clamped}:${attemptSeed}`;
+    setTargetCount(clamped);
+    setSelectionState({ key: nextKey, quizId: '', selections: {} });
+    setLoggedQuizId(null);
+    onUpdateSettings?.({ quizQuestionCount: clamped });
+  };
+
+  const handleNewQuestions = () => {
+    const nextSeed = attemptSeed + 1;
+    const nextKey = `${document?.id ?? ''}:${targetCount}:${nextSeed}`;
+    setAttemptSeed(nextSeed);
+    setSelectionState({ key: nextKey, quizId: '', selections: {} });
+    setLoggedQuizId(null);
+  };
+
+  const handleCopyJson = () => {
+    if (!assessment) return;
+    const json = JSON.stringify(assessment, null, 2);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(json).catch(() => {});
+    }
+    setCopiedJson(true);
+    setTimeout(() => setCopiedJson(false), 1800);
   };
 
   const handleTakeawayBlurOrSave = () => {
@@ -162,15 +295,19 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
 
   if (!isOpen || !document) return null;
 
-  const baseEffectiveWpm = Math.round(effectiveWPM || readingWPM || settings.defaultWPM);
-  const retentionVerifiedWpm = Math.round((baseEffectiveWpm * scorePercentage) / 100);
+  const baseEffectiveWpm = Math.round(
+    effectiveWPM || readingWPM || settings.defaultWPM
+  );
+  const retentionVerifiedWpm = Math.round(
+    (baseEffectiveWpm * scorePercentage) / 100
+  );
 
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Post-Reading Retention Quiz"
+      aria-label="Post-Reading Cognitive Assessment"
       data-testid="retention-quiz-modal"
     >
       <div
@@ -193,9 +330,12 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold tracking-tight truncate">
-                Post-Reading Retention Check
+                Cognitive Comprehension Assessment
               </h2>
-              <p className="text-xs truncate" style={{ color: palette.textMuted }}>
+              <p
+                className="text-xs truncate"
+                style={{ color: palette.textMuted }}
+              >
                 {document.title} • {answeredCount}/{questions.length} answered
               </p>
             </div>
@@ -218,10 +358,110 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
           onTouchStart={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}
         >
+          {/* Assessment Config Slider & Metadata Strip */}
+          <div
+            className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 space-y-3"
+            data-testid="assessment-metadata-panel"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="modal-quiz-question-slider"
+                className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                style={{ color: palette.textMuted }}
+              >
+                <SlidersHorizontal
+                  className="w-3.5 h-3.5"
+                  style={{ color: orpColor }}
+                />
+                Target Question Count (4–30)
+              </label>
+              <div className="flex items-center gap-2">
+                <span
+                  data-testid="modal-battery-mode-badge"
+                  className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                  style={{ backgroundColor: `${orpColor}1F`, color: orpColor }}
+                >
+                  {batteryMode}
+                </span>
+                <span className="text-xs font-mono font-bold">
+                  {targetCount} Qs
+                </span>
+              </div>
+            </div>
+
+            <input
+              id="modal-quiz-question-slider"
+              data-testid="modal-quiz-question-slider"
+              type="range"
+              min={MIN_ASSESSMENT_QUESTIONS}
+              max={MAX_ASSESSMENT_QUESTIONS}
+              step={1}
+              aria-label="Target question count"
+              value={targetCount}
+              onChange={(e) => handleSliderChange(Number(e.target.value))}
+              className="w-full min-h-[44px] cursor-pointer"
+            />
+
+            {metadata && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-neutral-800/60">
+                <div
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                  style={{ color: palette.textMuted }}
+                >
+                  <span>
+                    Words: <strong className="text-neutral-200">{metadata.word_count}</strong>
+                  </span>
+                  <span>
+                    Generated:{' '}
+                    <strong className="text-neutral-200">
+                      {metadata.generated_questions}/{metadata.requested_questions}
+                    </strong>
+                  </span>
+                  <span className="hidden sm:inline">•</span>
+                  <span className="line-clamp-1">
+                    {metadata.target_retention_focus}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyJson}
+                  data-testid="copy-assessment-json-btn"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-800/60 bg-neutral-950/60 hover:bg-neutral-800/70 px-3 py-1.5 text-[11px] font-medium transition-colors"
+                >
+                  <Copy className="w-3 h-3" />
+                  {copiedJson ? 'Copied JSON' : 'Copy JSON'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Density Gate Fallback Notice */}
+          {metadata?.fallback_applied && (
+            <div
+              className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 flex items-start gap-2.5 text-xs leading-relaxed"
+              role="status"
+              data-testid="density-gate-fallback-banner"
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-semibold text-amber-300">
+                  Density Gate Applied ({metadata.generated_questions} of{' '}
+                  {metadata.requested_questions} questions generated)
+                </div>
+                <p className="text-amber-200/80 mt-0.5">
+                  This passage ({metadata.word_count} words) can support up to{' '}
+                  {metadata.generated_questions} non-redundant questions without
+                  repeating concepts. Load a longer passage or lower the slider
+                  for an exact match.
+                </p>
+              </div>
+            </div>
+          )}
+
           {questions.length === 0 ? (
             <div className="text-center py-8 text-sm opacity-75 rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-6">
-              This document is too short to generate retention questions. Load a longer
-              passage to test comprehension recall.
+              This document is too short to generate retention questions. Load a
+              longer passage to test comprehension recall.
             </div>
           ) : (
             <>
@@ -244,7 +484,8 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                       <Award
                         className="w-5 h-5 shrink-0"
                         style={{
-                          color: scorePercentage >= 75 ? '#10B981' : orpColor,
+                          color:
+                            scorePercentage >= 75 ? '#10B981' : orpColor,
                         }}
                       />
                       <div>
@@ -252,15 +493,20 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                           Retention Score: {scorePercentage}% ({correctCount}/
                           {questions.length} correct)
                         </div>
-                        <div className="text-xs" style={{ color: palette.textMuted }}>
-                          Automatically logged to your Reading Analytics dashboard
+                        <div
+                          className="text-xs"
+                          style={{ color: palette.textMuted }}
+                        >
+                          Automatically logged to your Reading Analytics
+                          dashboard
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 text-xs font-mono">
                       <span className="px-3 py-1.5 rounded-xl border border-neutral-800/60 bg-neutral-900/80">
-                        Verified Speed: <strong>{retentionVerifiedWpm} WPM</strong>
+                        Verified Speed:{' '}
+                        <strong>{retentionVerifiedWpm} WPM</strong>
                       </span>
                     </div>
                   </div>
@@ -269,9 +515,12 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
 
               {/* Question Cards */}
               {questions.map((q, qIdx) => {
-                const chosen = selectedByQuestion[q.id];
-                const isAnswered = chosen !== undefined;
-                const isRight = chosen === q.correctIndex;
+                const chosenKey = selectedByQuestion[q.id];
+                const isAnswered = chosenKey !== undefined;
+                const feedback = isAnswered
+                  ? evaluateQuestionResponse(q, chosenKey)
+                  : null;
+                const tierInfo = TIER_META[q.tier];
 
                 return (
                   <div
@@ -279,29 +528,33 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                     className="rounded-2xl border border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 p-4 sm:p-5 space-y-3.5"
                     data-testid={`quiz-question-${qIdx}`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span
+                        data-testid={`quiz-q${qIdx}-tier`}
                         className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full"
                         style={{
-                          backgroundColor: `${orpColor}1A`,
-                          color: orpColor,
+                          backgroundColor: tierInfo.bg,
+                          color: tierInfo.color,
                         }}
                       >
-                        Q{qIdx + 1} • {QUESTION_TYPE_LABELS[q.type]}
+                        Q{q.id} • {tierInfo.label}
                       </span>
-                      {isAnswered && (
+                      {feedback && (
                         <span
+                          data-testid={`quiz-q${qIdx}-status`}
                           className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                            isRight ? 'text-emerald-400' : 'text-amber-400'
+                            feedback.isCorrect
+                              ? 'text-emerald-400'
+                              : 'text-amber-400'
                           }`}
                         >
-                          {isRight ? (
+                          {feedback.isCorrect ? (
                             <>
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Retained
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Correct
                             </>
                           ) : (
                             <>
-                              <XCircle className="w-3.5 h-3.5" /> Review
+                              <XCircle className="w-3.5 h-3.5" /> Incorrect
                             </>
                           )}
                         </span>
@@ -312,10 +565,11 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                       {q.prompt}
                     </p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {q.options.map((opt, optIdx) => {
-                        const isSelected = chosen === optIdx;
-                        const isCorrectOpt = optIdx === q.correctIndex;
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {OPTION_KEYS.map((key, optIdx) => {
+                        const optText = q.options[key];
+                        const isSelected = chosenKey === key;
+                        const isCorrectOpt = key === q.correct_key;
 
                         let borderColor: string | undefined;
                         let bg: string | undefined;
@@ -331,35 +585,107 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
 
                         return (
                           <button
-                            key={optIdx}
+                            key={key}
                             type="button"
                             disabled={isAnswered}
                             data-testid={`quiz-q${qIdx}-opt${optIdx}`}
-                            onClick={() => handleSelectOption(q.id, optIdx)}
-                            className="min-h-[44px] min-w-[44px] text-left rounded-2xl border border-neutral-800/60 bg-neutral-950/50 px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-all flex items-center justify-between gap-2 disabled:cursor-default hover:bg-neutral-800/70 active:scale-[0.99]"
+                            data-option-key={key}
+                            onClick={() => handleSelectOption(q.id, key)}
+                            className="min-h-[44px] min-w-[44px] w-full text-left rounded-2xl border border-neutral-800/60 bg-neutral-950/50 px-3.5 py-3 text-xs sm:text-sm font-medium transition-all flex items-start justify-between gap-3 disabled:cursor-default hover:bg-neutral-800/70 active:scale-[0.99]"
                             style={{ borderColor, backgroundColor: bg }}
                           >
-                            <span className="truncate">{opt}</span>
+                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                              <span
+                                className="w-6 h-6 rounded-lg border border-neutral-700/80 bg-neutral-900/90 text-[11px] font-bold font-mono inline-flex items-center justify-center shrink-0 mt-0.5"
+                                style={
+                                  isAnswered && isCorrectOpt
+                                    ? {
+                                        borderColor: '#10B981',
+                                        color: '#10B981',
+                                      }
+                                    : isAnswered && isSelected
+                                    ? {
+                                        borderColor: '#EF4444',
+                                        color: '#EF4444',
+                                      }
+                                    : { color: orpColor }
+                                }
+                              >
+                                {key}
+                              </span>
+                              <span className="whitespace-normal break-words leading-snug">
+                                {optText}
+                              </span>
+                            </div>
                             {isAnswered && isCorrectOpt && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
                             )}
                             {isAnswered && isSelected && !isCorrectOpt && (
-                              <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+                              <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-1" />
                             )}
                           </button>
                         );
                       })}
                     </div>
 
-                    {isAnswered && (
+                    {/* 3-Part Immediate Active-Retrieval Micro-Feedback Card */}
+                    {feedback && (
                       <div
-                        className="rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border border-neutral-800/60 bg-neutral-950/60 flex items-start gap-2"
-                        style={{
-                          color: palette.textMuted,
-                        }}
+                        className="rounded-2xl p-3.5 text-xs leading-relaxed border border-neutral-800/60 bg-neutral-950/70 space-y-2.5"
+                        data-testid={`quiz-q${qIdx}-feedback`}
                       >
-                        <BookOpen className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: orpColor }} />
-                        <span>{q.explanation}</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`font-bold uppercase tracking-wider text-[11px] ${
+                              feedback.isCorrect
+                                ? 'text-emerald-400'
+                                : 'text-amber-400'
+                            }`}
+                          >
+                            Status: {feedback.status}
+                          </span>
+                          <span
+                            className="font-mono text-[11px]"
+                            style={{ color: palette.textMuted }}
+                          >
+                            Correct Answer: {feedback.correctKey}
+                          </span>
+                        </div>
+
+                        <div className="rounded-xl border border-neutral-800/60 bg-neutral-900/80 px-3 py-2 space-y-1">
+                          <div
+                            className="text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                            style={{ color: palette.textMuted }}
+                          >
+                            <Quote
+                              className="w-3 h-3"
+                              style={{ color: orpColor }}
+                            />
+                            Verbatim Text Snippet
+                          </div>
+                          <blockquote
+                            data-testid={`quiz-q${qIdx}-excerpt`}
+                            className="italic text-neutral-200 leading-relaxed"
+                          >
+                            &ldquo;{feedback.verbatimSnippet}&rdquo;
+                          </blockquote>
+                        </div>
+
+                        <div
+                          className="flex items-start gap-2"
+                          style={{ color: palette.textMuted }}
+                        >
+                          <BookOpen
+                            className="w-3.5 h-3.5 mt-0.5 shrink-0"
+                            style={{ color: orpColor }}
+                          />
+                          <div data-testid={`quiz-q${qIdx}-takeaway`}>
+                            <span className="font-semibold text-neutral-200">
+                              Cognitive Takeaway:{' '}
+                            </span>
+                            <span>{feedback.cognitiveTakeaway}</span>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -373,7 +699,10 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                   className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
                   style={{ color: palette.textMuted }}
                 >
-                  <Sparkles className="w-3.5 h-3.5" style={{ color: orpColor }} />
+                  <Sparkles
+                    className="w-3.5 h-3.5"
+                    style={{ color: orpColor }}
+                  />
                   One-Sentence Key Takeaway (Optional — saved to Analytics log)
                 </label>
                 <div className="flex gap-2">
@@ -406,7 +735,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-neutral-800/60 backdrop-blur-md bg-neutral-900/80 shrink-0">
           <button
             type="button"
-            onClick={() => setAttemptSeed((s) => s + 1)}
+            onClick={handleNewQuestions}
             className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 rounded-2xl border border-neutral-800/60 bg-neutral-800/60 hover:bg-neutral-800 px-4 py-2.5 text-xs sm:text-sm font-medium transition-all active:scale-95"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -432,7 +761,10 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                   color: palette.textPrimary,
                 }}
               >
-                <BarChart3 className="w-3.5 h-3.5" style={{ color: orpColor }} />
+                <BarChart3
+                  className="w-3.5 h-3.5"
+                  style={{ color: orpColor }}
+                />
                 View in Analytics
               </button>
             )}

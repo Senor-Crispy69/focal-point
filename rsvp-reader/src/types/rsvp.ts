@@ -174,6 +174,18 @@ export interface RetentionQuizResult {
   answers: RetentionQuizAnswer[];
 }
 
+export type {
+  AssessmentMetadata,
+  AssessmentQuestion,
+  AssessmentRequest,
+  AssessmentValidationResult,
+  CognitiveAssessmentPayload,
+  CognitiveBatteryMode,
+  CognitiveTier,
+  OptionKey,
+  QuestionFeedbackEvaluation,
+} from '../quiz/assessmentTypes';
+
 export interface ReadingPreset {
   id: string;
   name: string;

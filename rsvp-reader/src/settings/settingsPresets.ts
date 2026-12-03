@@ -350,7 +350,7 @@ export function validateAndClampSettings(
     clampNumber(merged.guideOpacity, 0.1, 1.0, safeBase.guideOpacity).toFixed(2)
   );
   const quizQuestionCount = Math.round(
-    clampNumber(merged.quizQuestionCount, 3, 6, safeBase.quizQuestionCount)
+    clampNumber(merged.quizQuestionCount, 4, 30, safeBase.quizQuestionCount)
   );
 
   return {

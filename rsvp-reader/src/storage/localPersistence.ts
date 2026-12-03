@@ -198,8 +198,8 @@ function normalizeSettings(raw: Partial<RSVPSettings> | null | undefined): RSVPS
     quizQuestionCount: Math.round(
       clampNumber(
         merged.quizQuestionCount,
-        3,
-        6,
+        4,
+        30,
         DEFAULT_PERSISTED_SETTINGS.quizQuestionCount
       )
     ),

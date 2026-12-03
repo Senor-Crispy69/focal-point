@@ -1375,6 +1375,7 @@ export const App: React.FC = () => {
                 );
               }
             }}
+            onUpdateSettings={updateSettings}
             onViewAnalytics={() => setActiveTab('analytics')}
           />
         )}
