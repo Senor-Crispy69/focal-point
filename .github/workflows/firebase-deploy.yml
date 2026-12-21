@@ -1,6 +1,6 @@
 name: Deploy to Firebase
 
-# Builds FocalPoint (rsvp-reader/) and deploys Firebase Hosting + Firestore rules
+# Builds FocalPoint (rsvp-reader/) and deploys Firebase Hosting
 # to the Dobo Firebase project (gen-lang-client-0991238328) on every push to main.
 # Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the full JSON key of a
 # Google Cloud service account with Firebase Hosting Admin, Firebase Rules Admin,
@@ -52,10 +52,10 @@ jobs:
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
 
-      - name: Deploy hosting and Firestore rules
+      - name: Deploy hosting
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
-        run: npx --yes firebase-tools@latest deploy --only hosting,firestore:rules --project gen-lang-client-0991238328 --non-interactive
+        run: npx --yes firebase-tools@latest deploy --only hosting --project gen-lang-client-0991238328 --non-interactive
 
       - name: Remove key file
         if: always()
