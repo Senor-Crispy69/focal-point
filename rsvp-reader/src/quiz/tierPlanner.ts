@@ -1,5 +1,6 @@
 import {
   AssessmentEngineOptions,
+  CORE_BATTERY_MAX_QUESTIONS,
   CognitiveBatteryMode,
   CognitiveTier,
   DEFAULT_DENSITY_WORDS_PER_QUESTION,
@@ -226,7 +227,7 @@ export function planAssessment(
   let slots: PlannedQuestionSlot[];
   let targetRetentionFocus: string;
 
-  if (requestedQuestions === MIN_ASSESSMENT_QUESTIONS) {
+  if (requestedQuestions <= CORE_BATTERY_MAX_QUESTIONS) {
     slots = buildCoreBatterySlots(feasibleQuestions, sentenceCount);
     targetRetentionFocus =
       'Core Battery — balanced surface recall, core thesis comprehension, causal inference, and anti-skim boundary verification';
@@ -248,4 +249,15 @@ export function planAssessment(
     targetRetentionFocus,
     slots,
   };
+}
+
+/**
+ * Most non-redundant questions this document can support under the Density Gate
+ * (same caps `planAssessment` applies), bounded to [0, MAX_ASSESSMENT_QUESTIONS].
+ */
+export function estimateSupportedQuestionCount(
+  analysis: DocumentAnalysis,
+  options?: AssessmentEngineOptions
+): number {
+  return planAssessment(analysis, MAX_ASSESSMENT_QUESTIONS, options).feasibleQuestions;
 }

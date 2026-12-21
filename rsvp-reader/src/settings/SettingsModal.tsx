@@ -21,7 +21,6 @@ import {
 import { calculateTokenDelayMultiplier } from '../engine/delayCalculator';
 import { stripTokenConversionSymbols } from '../conversions/textConverter';
 import { StageGuidesOverlay } from '../components/ReaderStage';
-import { getCognitiveBatteryMode } from '../quiz/assessmentTypes';
 import {
   applyPreset,
   DEFAULT_RSVP_SETTINGS,
@@ -1331,45 +1330,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="setting-quiz-question-count"
-                      className="text-sm font-medium text-neutral-200"
-                    >
-                      Target Assessment Questions
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <span
-                        data-testid="setting-quiz-battery-mode"
-                        className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-red-500/40 bg-red-500/15 text-red-300"
-                      >
-                        {getCognitiveBatteryMode(settings.quizQuestionCount)}
-                      </span>
-                      <span className="text-xs font-mono font-semibold text-white">
-                        {Math.max(4, Math.min(30, settings.quizQuestionCount || 4))} Qs
-                      </span>
-                    </div>
+                <div className="space-y-1" data-testid="setting-quiz-question-count-note">
+                  <div className="text-sm font-medium text-neutral-200">
+                    Review Questions per Reading
                   </div>
-                  <input
-                    id="setting-quiz-question-count"
-                    data-testid="setting-quiz-question-count-slider"
-                    type="range"
-                    min={4}
-                    max={30}
-                    step={1}
-                    aria-label="Target assessment question count"
-                    value={Math.max(4, Math.min(30, settings.quizQuestionCount || 4))}
-                    onChange={(e) =>
-                      handlePatch({ quizQuestionCount: Number(e.target.value) })
-                    }
-                    className="w-full min-h-[44px] cursor-pointer accent-red-500"
-                  />
-                  <div className="flex items-center justify-between text-[11px] text-neutral-500">
-                    <span>4 • Core Battery</span>
-                    <span>5–12 • Deep Retention</span>
-                    <span>13–30 • Mastery Deck</span>
-                  </div>
+                  <p className="text-xs text-neutral-400 leading-relaxed">
+                    Pick 2–200 questions with the slider at the top of each
+                    reading's quiz. It starts at about one question per 100 words
+                    (never more than the reading supports), and remembers your
+                    pick for that reading.
+                  </p>
                 </div>
               </div>
             </div>

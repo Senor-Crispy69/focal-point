@@ -1,5 +1,8 @@
 export {
   COGNITIVE_TIERS,
+  CORE_BATTERY_MAX_QUESTIONS,
+  WORDS_PER_SUGGESTED_QUESTION,
+  suggestQuestionCountForWords,
   DEFAULT_DENSITY_WORDS_PER_QUESTION,
   MAX_ASSESSMENT_QUESTIONS,
   MIN_ASSESSMENT_QUESTIONS,
@@ -32,6 +35,7 @@ export {
 } from './textAnalyzer';
 export {
   clampQuestionCount,
+  estimateSupportedQuestionCount,
   planAssessment,
   type AssessmentPlan,
   type PlannedQuestionSlot,
@@ -51,6 +55,7 @@ export { validateAssessmentPayload } from './assessmentValidator';
 export {
   evaluateQuestionResponse,
   generateCognitiveAssessment,
+  generateCognitiveAssessmentFromAnalysis,
   generateCognitiveAssessmentJSON,
 } from './cognitiveAssessmentEngine';
 export { generateRetentionQuiz } from './retentionQuizGenerator';

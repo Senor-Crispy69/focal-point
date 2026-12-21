@@ -522,10 +522,27 @@ export function generateCognitiveAssessment(
   request: AssessmentRequest,
   options?: AssessmentEngineOptions
 ): CognitiveAssessmentPayload {
+  const analysis = analyzeDocument(request.text ?? '');
+  return generateCognitiveAssessmentFromAnalysis(
+    analysis,
+    request.target_question_count,
+    options
+  );
+}
+
+/**
+ * Same as `generateCognitiveAssessment`, but reuses an already-computed
+ * `DocumentAnalysis` so callers (e.g. the quiz slider) can regenerate at a new
+ * question count without re-analyzing a long reading each time.
+ */
+export function generateCognitiveAssessmentFromAnalysis(
+  analysis: DocumentAnalysis,
+  targetQuestionCount: number,
+  options?: AssessmentEngineOptions
+): CognitiveAssessmentPayload {
   const seed = options?.seed ?? 0;
   const enforceDensityGate = options?.enforceDensityGate !== false;
-  const analysis = analyzeDocument(request.text ?? '');
-  const plan = planAssessment(analysis, request.target_question_count, options);
+  const plan = planAssessment(analysis, targetQuestionCount, options);
 
   const questions: AssessmentQuestion[] = [];
   const usedSentences = new Set<number>();

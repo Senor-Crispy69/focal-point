@@ -7,6 +7,8 @@ import {
   Brain,
   CheckCircle2,
   Copy,
+  Minus,
+  Plus,
   Quote,
   RefreshCw,
   SlidersHorizontal,
@@ -28,12 +30,18 @@ import {
   OPTION_KEYS,
   OptionKey,
   getCognitiveBatteryMode,
+  suggestQuestionCountForWords,
 } from './assessmentTypes';
 import {
   evaluateQuestionResponse,
-  generateCognitiveAssessment,
+  generateCognitiveAssessmentFromAnalysis,
 } from './cognitiveAssessmentEngine';
-import { clampQuestionCount } from './tierPlanner';
+import { analyzeDocument } from './textAnalyzer';
+import { clampQuestionCount, estimateSupportedQuestionCount } from './tierPlanner';
+import {
+  loadQuestionCountForDocument,
+  saveQuestionCountForDocument,
+} from './questionCountMemory';
 
 export interface RetentionQuizModalProps {
   isOpen: boolean;
@@ -88,7 +96,6 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
   effectiveWPM,
   sessionId,
   onCompleteQuiz,
-  onUpdateSettings,
   onViewAnalytics,
 }) => {
   const palette =
@@ -96,9 +103,38 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
   const orpColor = settings.orpAccentColor || palette.orpAccent;
 
   const [attemptSeed, setAttemptSeed] = useState(0);
-  const [targetCount, setTargetCount] = useState<number>(() =>
-    clampQuestionCount(settings.quizQuestionCount || MIN_ASSESSMENT_QUESTIONS)
+
+  // Analyze the reading once; the slider regenerates questions from this analysis.
+  const analysis = useMemo(
+    () => (isOpen && document ? analyzeDocument(document.rawText) : null),
+    [isOpen, document?.id, document?.rawText]
   );
+  const supportedCount = useMemo(
+    () => (analysis ? estimateSupportedQuestionCount(analysis) : 0),
+    [analysis]
+  );
+  // Length-based default: ~1 question per 100 words, never more than the reading supports.
+  const suggestedCount = useMemo(() => {
+    const byLength = suggestQuestionCountForWords(analysis?.wordCount ?? 0);
+    return clampQuestionCount(
+      supportedCount >= MIN_ASSESSMENT_QUESTIONS
+        ? Math.min(byLength, supportedCount)
+        : byLength
+    );
+  }, [analysis, supportedCount]);
+  // A count the reader picked for this reading earlier (remembered per reading).
+  const rememberedCount = useMemo(
+    () => (isOpen && document ? loadQuestionCountForDocument(document.id) : null),
+    [isOpen, document?.id]
+  );
+  const [pickedCount, setPickedCount] = useState<{
+    docId: string;
+    count: number;
+  } | null>(null);
+  const targetCount =
+    document && pickedCount?.docId === document.id
+      ? pickedCount.count
+      : rememberedCount ?? suggestedCount;
   const assessmentKey = `${document?.id ?? ''}:${targetCount}:${attemptSeed}`;
   const activeQuizId = useMemo(() => {
     if (!isOpen || !document) return '';
@@ -125,27 +161,29 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
   const [copiedJson, setCopiedJson] = useState(false);
   const quizStartMsRef = useRef<number>(Date.now());
 
-  // Sync slider with external settings updates
-  useEffect(() => {
-    setTargetCount(
-      clampQuestionCount(settings.quizQuestionCount || MIN_ASSESSMENT_QUESTIONS)
-    );
-  }, [settings.quizQuestionCount]);
-
   const assessment = useMemo(() => {
-    if (!isOpen || !document) return null;
-    return generateCognitiveAssessment(
-      {
-        text: document.rawText,
-        target_question_count: targetCount,
-      },
-      { seed: attemptSeed }
-    );
-  }, [isOpen, document, targetCount, attemptSeed]);
+    if (!isOpen || !document || !analysis) return null;
+    return generateCognitiveAssessmentFromAnalysis(analysis, targetCount, {
+      seed: attemptSeed,
+    });
+  }, [isOpen, document, analysis, targetCount, attemptSeed]);
 
   const questions = assessment?.questions ?? [];
   const metadata = assessment?.assessment_metadata ?? null;
-  const batteryMode = getCognitiveBatteryMode(targetCount);
+
+  // While dragging, the slider shows a draft count; questions regenerate when the
+  // thumb is released (native `change`) or after a short pause, so long readings
+  // don't rebuild up to 200 questions on every pixel of the drag.
+  const [draftCount, setDraftCount] = useState<{
+    docId: string;
+    count: number;
+  } | null>(null);
+  const displayCount =
+    document && draftCount?.docId === document.id ? draftCount.count : targetCount;
+  const batteryMode = getCognitiveBatteryMode(displayCount);
+  const sliderRef = useRef<HTMLInputElement | null>(null);
+  const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commitRef = useRef<(n: number) => void>(() => {});
 
   // Reset auxiliary modal state cleanly whenever modal opens or assessment instance changes
   useEffect(() => {
@@ -259,13 +297,51 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
   };
 
   const handleSliderChange = (nextCount: number) => {
+    if (!document) return;
     const clamped = clampQuestionCount(nextCount);
-    const nextKey = `${document?.id ?? ''}:${clamped}:${attemptSeed}`;
-    setTargetCount(clamped);
+    if (clamped === targetCount) return;
+    const nextKey = `${document.id}:${clamped}:${attemptSeed}`;
+    setPickedCount({ docId: document.id, count: clamped });
     setSelectionState({ key: nextKey, quizId: '', selections: {} });
     setLoggedQuizId(null);
-    onUpdateSettings?.({ quizQuestionCount: clamped });
+    saveQuestionCountForDocument(document.id, clamped);
   };
+
+  const commitCount = (nextCount: number) => {
+    if (commitTimerRef.current) {
+      clearTimeout(commitTimerRef.current);
+      commitTimerRef.current = null;
+    }
+    setDraftCount(null);
+    handleSliderChange(nextCount);
+  };
+  commitRef.current = commitCount;
+
+  const handleSliderDrag = (nextCount: number) => {
+    if (!document) return;
+    setDraftCount({ docId: document.id, count: clampQuestionCount(nextCount) });
+    if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    commitTimerRef.current = setTimeout(() => {
+      commitTimerRef.current = null;
+      commitRef.current(nextCount);
+    }, 350);
+  };
+
+  // Native `change` fires when the thumb is released (and per key press).
+  useEffect(() => {
+    const el = sliderRef.current;
+    if (!el) return;
+    const onNativeChange = () => commitRef.current(Number(el.value));
+    el.addEventListener('change', onNativeChange);
+    return () => el.removeEventListener('change', onNativeChange);
+  }, [isOpen, document?.id]);
+
+  useEffect(
+    () => () => {
+      if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    },
+    []
+  );
 
   const handleNewQuestions = () => {
     const nextSeed = attemptSeed + 1;
@@ -373,7 +449,7 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                   className="w-3.5 h-3.5"
                   style={{ color: orpColor }}
                 />
-                Target Question Count (4–30)
+                Review Questions ({MIN_ASSESSMENT_QUESTIONS}–{MAX_ASSESSMENT_QUESTIONS})
               </label>
               <div className="flex items-center gap-2">
                 <span
@@ -384,23 +460,75 @@ export const RetentionQuizModal: React.FC<RetentionQuizModalProps> = ({
                   {batteryMode}
                 </span>
                 <span className="text-xs font-mono font-bold">
-                  {targetCount} Qs
+                  {displayCount} Qs
                 </span>
               </div>
             </div>
 
-            <input
-              id="modal-quiz-question-slider"
-              data-testid="modal-quiz-question-slider"
-              type="range"
-              min={MIN_ASSESSMENT_QUESTIONS}
-              max={MAX_ASSESSMENT_QUESTIONS}
-              step={1}
-              aria-label="Target question count"
-              value={targetCount}
-              onChange={(e) => handleSliderChange(Number(e.target.value))}
-              className="w-full min-h-[44px] cursor-pointer"
-            />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => commitCount(displayCount - 1)}
+                disabled={displayCount <= MIN_ASSESSMENT_QUESTIONS}
+                aria-label="One fewer question"
+                data-testid="modal-quiz-count-decrement"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-neutral-800/60 bg-neutral-950/60 hover:bg-neutral-800/70 transition-colors disabled:opacity-40"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <input
+                id="modal-quiz-question-slider"
+                data-testid="modal-quiz-question-slider"
+                type="range"
+                min={MIN_ASSESSMENT_QUESTIONS}
+                max={MAX_ASSESSMENT_QUESTIONS}
+                step={1}
+                aria-label="Number of review questions"
+                ref={sliderRef}
+                value={displayCount}
+                onChange={(e) => handleSliderDrag(Number(e.target.value))}
+                className="flex-1 min-w-0 min-h-[44px] cursor-pointer"
+                style={{ accentColor: orpColor }}
+              />
+              <button
+                type="button"
+                onClick={() => commitCount(displayCount + 1)}
+                disabled={displayCount >= MAX_ASSESSMENT_QUESTIONS}
+                aria-label="One more question"
+                data-testid="modal-quiz-count-increment"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-neutral-800/60 bg-neutral-950/60 hover:bg-neutral-800/70 transition-colors disabled:opacity-40"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
+              style={{ color: palette.textMuted }}
+              data-testid="modal-quiz-count-hint"
+            >
+              <span>
+                Suggested for this reading:{' '}
+                <strong className="text-neutral-200" data-testid="modal-suggested-count">
+                  {suggestedCount}
+                </strong>
+                {' • '}Supports up to{' '}
+                <strong className="text-neutral-200" data-testid="modal-supported-count">
+                  {supportedCount}
+                </strong>
+              </span>
+              {displayCount !== suggestedCount && (
+                <button
+                  type="button"
+                  onClick={() => commitCount(suggestedCount)}
+                  data-testid="modal-use-suggested-count"
+                  className="min-h-[44px] inline-flex items-center rounded-xl border border-neutral-800/60 bg-neutral-950/60 hover:bg-neutral-800/70 px-3 py-1.5 font-medium transition-colors"
+                  style={{ color: orpColor }}
+                >
+                  Use suggested ({suggestedCount})
+                </button>
+              )}
+            </div>
 
             {metadata && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-neutral-800/60">

@@ -19,6 +19,11 @@ import {
   validateAssessmentPayload,
 } from '../quiz';
 import {
+  loadQuestionCountForDocument,
+  saveQuestionCountForDocument,
+} from '../quiz/questionCountMemory';
+import { suggestQuestionCountForWords } from '../quiz/assessmentTypes';
+import {
   DEFAULT_RSVP_SETTINGS,
   SettingsModal,
   validateAndClampSettings,
@@ -246,31 +251,38 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
       expect(validateAssessmentPayload(payload, SHORT_75_WORD_PASSAGE).valid).toBe(true);
     });
 
-    it('clamps out-of-range target_question_count inputs (-5, 0, 3, 31, 999, NaN) to [4, 30]', () => {
-      expect(
-        generateCognitiveAssessment({ text: LONG_PASSAGE, target_question_count: -5 })
-          .assessment_metadata.requested_questions
-      ).toBe(4);
-      expect(
-        generateCognitiveAssessment({ text: LONG_PASSAGE, target_question_count: 0 })
-          .assessment_metadata.requested_questions
-      ).toBe(4);
-      expect(
-        generateCognitiveAssessment({ text: LONG_PASSAGE, target_question_count: 3 })
-          .assessment_metadata.requested_questions
-      ).toBe(4);
-      expect(
-        generateCognitiveAssessment({ text: LONG_PASSAGE, target_question_count: NaN })
-          .assessment_metadata.requested_questions
-      ).toBe(4);
-      expect(
-        generateCognitiveAssessment({ text: LONG_PASSAGE, target_question_count: 31 })
-          .assessment_metadata.requested_questions
-      ).toBe(30);
-      expect(
-        generateCognitiveAssessment({ text: LONG_PASSAGE, target_question_count: 999 })
-          .assessment_metadata.requested_questions
-      ).toBe(30);
+    it('clamps out-of-range target_question_count inputs (-5, 0, 1, NaN, 201, 999) to [2, 200]', () => {
+      const req = (n: number) =>
+        generateCognitiveAssessment({ text: LONG_PASSAGE, target_question_count: n })
+          .assessment_metadata.requested_questions;
+      expect(req(-5)).toBe(2);
+      expect(req(0)).toBe(2);
+      expect(req(1)).toBe(2);
+      expect(req(NaN)).toBe(2);
+      expect(req(3)).toBe(3);
+      expect(req(201)).toBe(200);
+      expect(req(999)).toBe(200);
+    });
+
+    it('N = 2 uses the Core Battery mix (surface_recall + core_concept)', () => {
+      const payload = generateCognitiveAssessment({
+        text: MEDIUM_PASSAGE,
+        target_question_count: 2,
+      });
+      expect(payload.questions.map((q) => q.tier)).toEqual([
+        'surface_recall',
+        'core_concept',
+      ]);
+      expect(validateAssessmentPayload(payload, MEDIUM_PASSAGE).valid).toBe(true);
+    });
+
+    it('suggests ~1 question per 100 words, bounded to [2, 200]', () => {
+      expect(suggestQuestionCountForWords(0)).toBe(2);
+      expect(suggestQuestionCountForWords(75)).toBe(2);
+      expect(suggestQuestionCountForWords(300)).toBe(3);
+      expect(suggestQuestionCountForWords(1500)).toBe(15);
+      expect(suggestQuestionCountForWords(20000)).toBe(200);
+      expect(suggestQuestionCountForWords(90000)).toBe(200);
     });
   });
 
@@ -411,33 +423,34 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
     });
   });
 
-  describe('5. Settings Bounds (4..30) & React Modal UI Integration', () => {
-    it('clamps quizQuestionCount to [4, 30] in settingsPresets and localPersistence', () => {
+  describe('5. Settings Bounds (2..200) & React Modal UI Integration', () => {
+    it('clamps quizQuestionCount to [2, 200] in settingsPresets and localPersistence', () => {
       expect(
-        validateAndClampSettings({ quizQuestionCount: 2 }).quizQuestionCount
-      ).toBe(4);
+        validateAndClampSettings({ quizQuestionCount: 1 }).quizQuestionCount
+      ).toBe(2);
       expect(
         validateAndClampSettings({ quizQuestionCount: 18 }).quizQuestionCount
       ).toBe(18);
       expect(
-        validateAndClampSettings({ quizQuestionCount: 45 }).quizQuestionCount
-      ).toBe(30);
+        validateAndClampSettings({ quizQuestionCount: 450 }).quizQuestionCount
+      ).toBe(200);
 
-      saveSettings({ ...DEFAULT_RSVP_SETTINGS, quizQuestionCount: 24 });
-      expect(loadSettings().quizQuestionCount).toBe(24);
+      saveSettings({ ...DEFAULT_RSVP_SETTINGS, quizQuestionCount: 124 });
+      expect(loadSettings().quizQuestionCount).toBe(124);
 
       saveSettings({ ...DEFAULT_RSVP_SETTINGS, quizQuestionCount: 1 });
-      expect(loadSettings().quizQuestionCount).toBe(4);
+      expect(loadSettings().quizQuestionCount).toBe(2);
 
-      saveSettings({ ...DEFAULT_RSVP_SETTINGS, quizQuestionCount: 99 });
-      expect(loadSettings().quizQuestionCount).toBe(30);
+      saveSettings({ ...DEFAULT_RSVP_SETTINGS, quizQuestionCount: 999 });
+      expect(loadSettings().quizQuestionCount).toBe(200);
 
+      expect(getCognitiveBatteryMode(2)).toBe('Core Battery');
       expect(getCognitiveBatteryMode(4)).toBe('Core Battery');
       expect(getCognitiveBatteryMode(9)).toBe('Deep Retention Drill');
       expect(getCognitiveBatteryMode(22)).toBe('Exhaustive Mastery Deck');
     });
 
-    it('renders accessible 4..30 range slider with cognitive battery label in SettingsModal', () => {
+    it('explains the per-reading 2..200 question slider in SettingsModal', () => {
       const html = renderToStaticMarkup(
         React.createElement(SettingsModal, {
           isOpen: true,
@@ -449,12 +462,9 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
         })
       );
 
-      expect(html).toContain('data-testid="setting-quiz-question-count-slider"');
-      expect(html).toContain('type="range"');
-      expect(html).toContain('min="4"');
-      expect(html).toContain('max="30"');
-      expect(html).toContain('Exhaustive Mastery Deck');
-      expect(html).toContain('18 Qs');
+      expect(html).toContain('data-testid="setting-quiz-question-count-note"');
+      expect(html).toContain('Pick 2–200 questions');
+      expect(html).not.toContain('data-testid="setting-quiz-question-count-slider"');
     });
 
     it('renders Density Gate fallback banner, A/B/C/D wrapped options, 3-part micro-feedback, iOS HIG classes, and emits 13-field RetentionQuizResult', () => {
@@ -464,6 +474,9 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
       );
       const completedResults: RetentionQuizResult[] = [];
       const settingsUpdates: Array<Record<string, unknown>> = [];
+
+      // Reader previously picked 10 questions for this reading
+      saveQuestionCountForDocument(shortDoc.id, 10);
 
       const container = document.createElement('div');
       document.body.appendChild(container);
@@ -498,13 +511,14 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
         container.querySelector('[data-testid="density-gate-fallback-banner"]')
       ).not.toBeNull();
 
-      // Inline 4-30 slider present
+      // Inline 2-200 slider present, at the remembered pick
       const slider = container.querySelector(
         '[data-testid="modal-quiz-question-slider"]'
       ) as HTMLInputElement | null;
       expect(slider).not.toBeNull();
-      expect(slider?.min).toBe('4');
-      expect(slider?.max).toBe('30');
+      expect(slider?.min).toBe('2');
+      expect(slider?.max).toBe('200');
+      expect(slider?.value).toBe('10');
 
       // Click option A on every generated question and verify immediate 3-part Active Retrieval feedback
       const questionCards = container.querySelectorAll('[data-testid^="quiz-question-"]');
@@ -579,7 +593,7 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    it('updates onUpdateSettings when the inline RetentionQuizModal slider changes', () => {
+    it('remembers the inline slider pick for that reading and restores it on reopen', () => {
       const doc = createDocumentFromPaste(
         buildLongExhaustivePassage(),
         'Orbital Telescope Architecture'
@@ -614,7 +628,7 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
         setNativeInputValue(slider!, '14');
       });
 
-      expect(settingsUpdates).toContainEqual({ quizQuestionCount: 14 });
+      expect(loadQuestionCountForDocument(doc.id)).toBe(14);
       expect(
         container.querySelector('[data-testid="modal-battery-mode-badge"]')
           ?.textContent
@@ -622,6 +636,30 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
 
       act(() => {
         root.unmount();
+      });
+
+      const root2 = createRoot(container);
+      act(() => {
+        root2.render(
+          React.createElement(RetentionQuizModal, {
+            isOpen: true,
+            onClose: () => {},
+            document: doc,
+            settings: { ...DEFAULT_RSVP_SETTINGS, quizQuestionCount: 6 },
+            readingWPM: 450,
+            effectiveWPM: 430,
+            onCompleteQuiz: () => {},
+          })
+        );
+      });
+      expect(
+        (container.querySelector(
+          '[data-testid="modal-quiz-question-slider"]'
+        ) as HTMLInputElement).value
+      ).toBe('14');
+
+      act(() => {
+        root2.unmount();
       });
       container.remove();
     });
@@ -633,6 +671,7 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
       );
       const completedResults: RetentionQuizResult[] = [];
       const settingsUpdates: Array<Record<string, unknown>> = [];
+      saveQuestionCountForDocument(doc.id, 6);
 
       const container = document.createElement('div');
       document.body.appendChild(container);
@@ -684,7 +723,7 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
       expect(
         container.querySelectorAll('[data-testid$="-feedback"]').length
       ).toBe(0);
-      expect(settingsUpdates).toContainEqual({ quizQuestionCount: 4 });
+      expect(loadQuestionCountForDocument(doc.id)).toBe(4);
 
       // Now answer all 4 new questions and verify legitimate completion logs once
       for (let i = 0; i < 4; i++) {
@@ -880,6 +919,99 @@ describe('Cognitive Assessment & Reading Comprehension Engine (F1–F10)', () =>
         'Power remained 40W.',
         'Temperature stayed 25C.',
       ]);
+    });
+  });
+  describe('7. Per-Reading 2..200 Question Slider', () => {
+    function buildHugeSyntheticPassage(sentenceCount: number): string {
+      const syllables = ['ka', 'lo', 'mi', 'ru', 'ten', 'vas', 'qui', 'dor', 'pel', 'zan', 'bri', 'sho', 'nex', 'tal', 'fur', 'gim'];
+      let n = 0;
+      const word = () => {
+        const a = syllables[n % 16];
+        const b = syllables[Math.floor(n / 16) % 16];
+        const c = syllables[Math.floor(n / 256) % 16];
+        const d = syllables[Math.floor(n / 4096) % 16];
+        n++;
+        return `${a}${b}${c}${d}`;
+      };
+      const sentences: string[] = [];
+      for (let i = 0; i < sentenceCount; i++) {
+        const words = Array.from({ length: 16 }, word);
+        sentences.push(
+          `The ${words.slice(0, 5).join(' ')} council measured ${i + 3} ${words.slice(5, 11).join(' ')} because ${words.slice(11).join(' ')} shifted.`
+        );
+      }
+      return sentences.join(' ');
+    }
+
+    function renderModal(doc: ReturnType<typeof createDocumentFromPaste>) {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const root = createRoot(container);
+      act(() => {
+        root.render(
+          React.createElement(RetentionQuizModal, {
+            isOpen: true,
+            onClose: () => {},
+            document: doc,
+            settings: { ...DEFAULT_RSVP_SETTINGS },
+            readingWPM: 450,
+            effectiveWPM: 430,
+            onCompleteQuiz: () => {},
+          })
+        );
+      });
+      const cleanup = () => {
+        act(() => root.unmount());
+        container.remove();
+      };
+      return { container, cleanup };
+    }
+
+    it('starts each reading at the length-based suggestion, capped by what the reading supports', () => {
+      const doc = createDocumentFromPaste(buildLongExhaustivePassage(), 'Orbital Telescope Architecture');
+      const analysis = analyzeDocument(doc.rawText);
+      const { container, cleanup } = renderModal(doc);
+      const slider = container.querySelector('[data-testid="modal-quiz-question-slider"]') as HTMLInputElement;
+      const suggested = Number(container.querySelector('[data-testid="modal-suggested-count"]')?.textContent);
+      const supported = Number(container.querySelector('[data-testid="modal-supported-count"]')?.textContent);
+      expect(suggested).toBe(Math.max(2, Math.min(suggestQuestionCountForWords(analysis.wordCount), supported)));
+      expect(slider.value).toBe(String(suggested));
+      expect(container.querySelectorAll('[data-testid^="quiz-question-"]').length).toBe(Math.min(suggested, supported));
+      cleanup();
+    });
+
+    it('generates 200 non-redundant questions from a long reading and steps with the +/- buttons', () => {
+      const doc = createDocumentFromPaste(buildHugeSyntheticPassage(1000), 'Huge Synthetic Reading');
+      const t0 = Date.now();
+      const { container, cleanup } = renderModal(doc);
+      expect(container.querySelector('[data-testid="modal-suggested-count"]')?.textContent).toBe('200');
+      const slider = container.querySelector('[data-testid="modal-quiz-question-slider"]') as HTMLInputElement;
+      expect(slider.value).toBe('200');
+      expect(container.querySelectorAll('[data-testid^="quiz-question-"]').length).toBe(200);
+      expect(container.querySelector('[data-testid="density-gate-fallback-banner"]')).toBeNull();
+      expect(Date.now() - t0).toBeLessThan(8000);
+
+      const dec = container.querySelector('[data-testid="modal-quiz-count-decrement"]') as HTMLButtonElement;
+      act(() => dec.click());
+      expect(slider.value).toBe('199');
+      expect(container.querySelectorAll('[data-testid^="quiz-question-"]').length).toBe(199);
+      expect(loadQuestionCountForDocument(doc.id)).toBe(199);
+
+      const useSuggested = container.querySelector('[data-testid="modal-use-suggested-count"]') as HTMLButtonElement;
+      expect(useSuggested).not.toBeNull();
+      act(() => useSuggested.click());
+      expect(slider.value).toBe('200');
+      cleanup();
+    });
+
+    it('a short reading starts at 2 questions', () => {
+      const doc = createDocumentFromPaste(SHORT_75_WORD_PASSAGE, 'Coastal Solar Microgrid');
+      const { container, cleanup } = renderModal(doc);
+      const slider = container.querySelector('[data-testid="modal-quiz-question-slider"]') as HTMLInputElement;
+      expect(slider.value).toBe('2');
+      expect(slider.min).toBe('2');
+      expect(slider.max).toBe('200');
+      cleanup();
     });
   });
 });

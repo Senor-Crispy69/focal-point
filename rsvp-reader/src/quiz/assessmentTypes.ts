@@ -17,8 +17,12 @@ export const COGNITIVE_TIERS: readonly CognitiveTier[] = [
   'sequential_flow',
 ] as const;
 
-export const MIN_ASSESSMENT_QUESTIONS = 4;
-export const MAX_ASSESSMENT_QUESTIONS = 30;
+export const MIN_ASSESSMENT_QUESTIONS = 2;
+export const MAX_ASSESSMENT_QUESTIONS = 200;
+/** Question counts at or below this use the Core Battery tier mix. */
+export const CORE_BATTERY_MAX_QUESTIONS = 4;
+/** Length-based default: about one review question per this many words. */
+export const WORDS_PER_SUGGESTED_QUESTION = 100;
 export const DEFAULT_DENSITY_WORDS_PER_QUESTION = 25;
 
 export type CognitiveBatteryMode =
@@ -88,11 +92,22 @@ export function getCognitiveBatteryMode(questionCount: number): CognitiveBattery
     MIN_ASSESSMENT_QUESTIONS,
     Math.min(MAX_ASSESSMENT_QUESTIONS, Math.round(questionCount || MIN_ASSESSMENT_QUESTIONS))
   );
-  if (clamped === MIN_ASSESSMENT_QUESTIONS) {
+  if (clamped <= CORE_BATTERY_MAX_QUESTIONS) {
     return 'Core Battery';
   }
   if (clamped <= 12) {
     return 'Deep Retention Drill';
   }
   return 'Exhaustive Mastery Deck';
+}
+
+/**
+ * Suggested review-question count for a reading of `wordCount` words:
+ * about one question per 100 words, kept inside [2, 200].
+ * (300 words -> 3, 1,500 words -> 15, 20,000+ words -> 200.)
+ */
+export function suggestQuestionCountForWords(wordCount: number): number {
+  const words = Number.isFinite(wordCount) ? Math.max(0, wordCount) : 0;
+  const raw = Math.round(words / WORDS_PER_SUGGESTED_QUESTION);
+  return Math.max(MIN_ASSESSMENT_QUESTIONS, Math.min(MAX_ASSESSMENT_QUESTIONS, raw));
 }

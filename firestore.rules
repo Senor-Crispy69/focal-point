@@ -84,12 +84,12 @@ rules_version = '2';
 //   - timestamp: number (required, int/float >= 0)
 //   - readingWPM: number (required, int/float >= 0)
 //   - effectiveWPM: number (required, int/float >= 0)
-//   - totalQuestions: int (required, int >= 1 && <= 100)
+//   - totalQuestions: int (required, int >= 1 && <= 200)
 //   - correctAnswers: int (required, int >= 0 && <= totalQuestions)
 //   - scorePercentage: number (required, int/float >= 0 && <= 100)
 //   - durationMs: number (required, int/float >= 0)
 //   - keyTakeaway: string (optional, size <= 5000)
-//   - answers: list (required, size <= 100)
+//   - answers: list (required, size <= 200)
 //
 // ===============================================================
 
@@ -405,12 +405,12 @@ service cloud.firestore {
         isNonNegativeNumber(data.timestamp) &&
         isNonNegativeNumber(data.readingWPM) &&
         isNonNegativeNumber(data.effectiveWPM) &&
-        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 200 &&
         data.correctAnswers is int && data.correctAnswers >= 0 && data.correctAnswers <= data.totalQuestions &&
         isValidPercentage(data.scorePercentage) &&
         isNonNegativeNumber(data.durationMs) &&
         isValidOptionalString(data, 'keyTakeaway', 0, 5000) &&
-        isValidList(data.answers, 100);
+        isValidList(data.answers, 200);
     }
 
     // ===============================================================
