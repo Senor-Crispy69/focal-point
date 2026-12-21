@@ -1,0 +1,62 @@
+name: Deploy to Firebase
+
+# Builds FocalPoint (rsvp-reader/) and deploys Firebase Hosting + Firestore rules
+# to the focalpoint-rsvp project on every push to main.
+# Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the full JSON key of a
+# Google Cloud service account with Firebase Hosting Admin, Firebase Rules Admin,
+# Service Usage Consumer and API Keys Viewer roles on focalpoint-rsvp).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rsvp-reader/package-lock.json
+
+      - name: Install dependencies
+        working-directory: rsvp-reader
+        run: npm ci
+
+      - name: Run tests
+        working-directory: rsvp-reader
+        run: npx vitest run
+
+      - name: Build
+        working-directory: rsvp-reader
+        run: npm run build
+
+      - name: Write service account key
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT repository secret (Settings > Secrets and variables > Actions) to enable deploys."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+
+      - name: Deploy hosting and Firestore rules
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
+        run: npx --yes firebase-tools@latest deploy --only hosting,firestore:rules --project focalpoint-rsvp --non-interactive
+
+      - name: Remove key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
